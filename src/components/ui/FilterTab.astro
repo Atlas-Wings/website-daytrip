@@ -1,0 +1,80 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+// Text tab. With `href` it is a link (hub links); without, a button (in-page tabs, where the
+// parent sets role="tab" and aria-selected).
+type Props = Omit<HTMLAttributes<'a'> & HTMLAttributes<'button'>, 'class'> & {
+	href?: string;
+	active?: boolean;
+	/** What the active link is current for: the page (a hub link) or within a set of tabs. */
+	current?: 'page' | 'true';
+};
+
+const { href, active = false, current = 'page', ...rest } = Astro.props;
+---
+
+{
+	href ? (
+		<a class:list={['filter-tab', { 'filter-tab--active': active }]} href={href} aria-current={active ? current : undefined} {...rest}>
+			<slot />
+		</a>
+	) : (
+		<button class:list={['filter-tab', 'filter-tab--button', { 'filter-tab--active': active }]} type="button" {...rest}>
+			<slot />
+		</button>
+	)
+}
+
+<style>
+	/* Text tab: no background, border or pill shape. */
+	.filter-tab {
+		display: inline-block;
+		padding: 8px 2px;
+		color: var(--color-text);
+		font-size: 15px;
+		font-weight: 500;
+		line-height: 1.5;
+		white-space: nowrap;
+		text-decoration: none;
+		transition: color 0.15s;
+	}
+
+	.filter-tab--button {
+		border: 0;
+		background: none;
+		font-family: inherit;
+		cursor: pointer;
+	}
+
+	.filter-tab:hover {
+		color: var(--color-action);
+	}
+
+	.filter-tab--active,
+	.filter-tab--active:hover {
+		color: var(--color-action);
+		font-weight: 600;
+		text-decoration: underline;
+		text-decoration-thickness: 2px;
+		text-underline-offset: 8px;
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.filter-tab {
+			padding: 7px 2px;
+			font-size: 14px;
+			font-weight: 500;
+			line-height: 1.5;
+		}
+		.filter-tab--button {
+			font-family: inherit;
+		}
+		.filter-tab--active,
+		.filter-tab--active:hover {
+			font-weight: 600;
+			text-underline-offset: 7px;
+		}
+	}
+</style>

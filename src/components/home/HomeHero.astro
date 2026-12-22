@@ -1,0 +1,587 @@
+---
+import { getImage } from 'astro:assets';
+import SearchBar from './SearchBar.astro';
+import Icon from '../ui/Icon.astro';
+import { heroSlides } from '../../data/sample/home';
+
+// Background slideshow; the heading, subline and search bar stay fixed on top (one H1).
+// Slide 1 is the LCP image, unchanged: eager, fetchpriority high, in the first HTML.
+// Slides 2 and 3 carry their srcset in data- attributes and only load after window `load`.
+// Art-directed: portrait crop on phones keeps the file small. Full-bleed, so desktop widths go up to 2560.
+// The scrim is light now (35-45%), so the photos show through: quality is moderate, not low.
+// AVIF gets its own lower number: at the same number it came out 1.5-2x the WebP size.
+const quality = 72;
+const avifQuality = 52;
+const desktopWidths = [1280, 1600, 1920, 2560];
+const mobileQuality = 60;
+const mobileAvifQuality = 45;
+const mobileWidths = [480, 700, 800];
+const sizes = '100vw';
+
+const slides = await Promise.all(
+	heroSlides.map(async (slide) => {
+		const [desktopAvif, desktopWebp, mobileAvif, mobileWebp] = await Promise.all([
+			getImage({ ...slide.desktop, format: 'avif', quality: avifQuality, widths: desktopWidths }),
+			getImage({ ...slide.desktop, format: 'webp', quality, widths: desktopWidths }),
+			getImage({ ...slide.mobile, format: 'avif', quality: mobileAvifQuality, widths: mobileWidths }),
+			getImage({ ...slide.mobile, format: 'webp', quality: mobileQuality, widths: mobileWidths }),
+		]);
+		return { slide, desktopAvif, desktopWebp, mobileAvif, mobileWebp };
+	}),
+);
+const count = slides.length;
+---
+
+<section class="hero-outer" aria-labelledby="hero-title">
+	<div class="hero" data-hero>
+		<div
+			class="hero__slides"
+			id="hero-slides"
+			role="group"
+			aria-roledescription="carousel"
+			aria-label="Photos of Marrakech and around"
+			aria-live="off"
+		>
+			{
+				slides.map(({ slide, desktopAvif, desktopWebp, mobileAvif, mobileWebp }, i) =>
+					i === 0 ? (
+						<div class="hero__slide is-active" data-slide role="group" aria-roledescription="slide" aria-label={`1 of ${count}`}>
+							<picture>
+								<source media="(max-width: 899px)" type="image/avif" srcset={mobileAvif.srcSet.attribute} sizes={sizes} />
+								<source media="(max-width: 899px)" type="image/webp" srcset={mobileWebp.srcSet.attribute} sizes={sizes} />
+								<source type="image/avif" srcset={desktopAvif.srcSet.attribute} sizes={sizes} />
+								<img
+									class="hero__img"
+									src={desktopWebp.src}
+									srcset={desktopWebp.srcSet.attribute}
+									sizes={sizes}
+									width={slide.desktop.width}
+									height={slide.desktop.height}
+									alt={slide.alt}
+									loading="eager"
+									decoding="async"
+									fetchpriority="high"
+								/>
+							</picture>
+						</div>
+					) : (
+						<div
+							class="hero__slide"
+							data-slide
+							role="group"
+							aria-roledescription="slide"
+							aria-label={`${i + 1} of ${count}`}
+							hidden
+						>
+							<picture>
+								<source media="(max-width: 899px)" type="image/avif" data-srcset={mobileAvif.srcSet.attribute} sizes={sizes} />
+								<source media="(max-width: 899px)" type="image/webp" data-srcset={mobileWebp.srcSet.attribute} sizes={sizes} />
+								<source type="image/avif" data-srcset={desktopAvif.srcSet.attribute} sizes={sizes} />
+								<img
+									class="hero__img"
+									data-src={desktopWebp.src}
+									data-srcset={desktopWebp.srcSet.attribute}
+									sizes={sizes}
+									width={slide.desktop.width}
+									height={slide.desktop.height}
+									alt={slide.alt}
+									loading="lazy"
+									decoding="async"
+									fetchpriority="low"
+								/>
+							</picture>
+						</div>
+					),
+				)
+			}
+		</div>
+		<div class="hero__body">
+			<h1 id="hero-title">Day trips, desert tours &amp; transfers from Marrakech</h1>
+			<p class="hero__sub">Book direct with the licensed local team that runs every trip. Hotel and riad pickup included.</p>
+			<SearchBar />
+		</div>
+		<!-- Shown by the script once slides 2 and 3 are loading. Without JS: slide 1 only, no controls. -->
+		<div class="hero__controls" data-controls hidden>
+			<div class="hero__dots">
+				{
+					slides.map((_, i) => (
+						<button
+							type="button"
+							class="hero__dot"
+							data-dot={i}
+							aria-controls="hero-slides"
+							aria-label={`Show slide ${i + 1} of ${count}`}
+							aria-current={i === 0 ? 'true' : undefined}
+						/>
+					))
+				}
+			</div>
+			<button type="button" class="hero__toggle" data-toggle aria-controls="hero-slides" aria-label="Pause slideshow">
+				<Icon name="pause" size={10} class="hero__ic-pause" />
+				<Icon name="play" size={10} class="hero__ic-play" />
+			</button>
+		</div>
+	</div>
+</section>
+
+<script>
+	const DELAY = 4000; // time on each slide; matches --hero-interval
+	const FADE = 800; // crossfade; matches --hero-fade
+
+	const hero = document.querySelector<HTMLElement>('[data-hero]');
+	if (hero) {
+		const wrap = hero.querySelector<HTMLElement>('.hero__slides')!;
+		const slides = [...hero.querySelectorAll<HTMLElement>('[data-slide]')];
+		const controls = hero.querySelector<HTMLElement>('[data-controls]')!;
+		const dots = [...hero.querySelectorAll<HTMLButtonElement>('[data-dot]')];
+		const toggle = hero.querySelector<HTMLButtonElement>('[data-toggle]')!;
+		const search = hero.querySelector<HTMLElement>('.search');
+
+		// Autoplay always starts, whatever the motion setting: the pause button covers WCAG 2.2.2,
+		// and reduced motion only shortens the fade (in CSS).
+		let current = 0;
+		let playing = true;
+		let hoverHold = false;
+		let focusHold = false;
+		let ready = false;
+		let timer = 0;
+		let leaveTimer = 0;
+		let remaining = DELAY; // time left on the current slide
+		let startedAt = 0;
+
+		const shouldRun = () => ready && playing && !hoverHold && !focusHold;
+
+		// The active dot's fill is a CSS animation of the same length as DELAY. Restart it from zero.
+		const startFill = (dot: HTMLElement) => {
+			dots.forEach((d) => d.classList.remove('is-timing'));
+			void dot.offsetWidth;
+			dot.classList.add('is-timing');
+		};
+
+		// Resolves true once the photo is loaded, false on error or after 3s. Not img.decode():
+		// that promise can stay pending for good in a background tab, which would freeze autoplay.
+		const loaded = (img: HTMLImageElement | null) =>
+			!img || (img.complete && img.naturalWidth > 0)
+				? Promise.resolve(true)
+				: new Promise<boolean>((resolve) => {
+						const done = (ok: boolean) => {
+							clearTimeout(t);
+							resolve(ok);
+						};
+						const t = window.setTimeout(() => done(false), 3000);
+						img.addEventListener('load', () => done(true), { once: true });
+						img.addEventListener('error', () => done(false), { once: true });
+					});
+
+		const advance = async () => {
+			timer = 0;
+			const next = (current + 1) % slides.length;
+			if (await loaded(slides[next].querySelector('img'))) {
+				await show(next);
+			} else {
+				// Photo not there yet: stay on this slide for another full interval.
+				remaining = DELAY;
+				startFill(dots[current]);
+			}
+			sync();
+		};
+
+		// One place decides whether the clock runs. Holding keeps the time left, so the dot's
+		// fill and the slide change stay in step when it resumes.
+		function sync() {
+			if (shouldRun()) {
+				hero!.classList.remove('is-held');
+				if (!timer) {
+					startedAt = performance.now();
+					timer = window.setTimeout(advance, remaining);
+				}
+			} else {
+				hero!.classList.add('is-held');
+				if (timer) {
+					clearTimeout(timer);
+					timer = 0;
+					remaining = Math.max(0, remaining - (performance.now() - startedAt));
+				}
+			}
+		}
+
+		const show = async (next: number) => {
+			if (next === current) return;
+			// Never fade to a photo that hasn't arrived yet (gives up after 3s and shows it anyway).
+			await loaded(slides[next].querySelector('img'));
+			const prev = slides[current];
+			clearTimeout(leaveTimer);
+			slides.forEach((s) => s.classList.remove('is-leaving'));
+			prev.classList.remove('is-active');
+			prev.classList.add('is-leaving');
+			prev.setAttribute('aria-hidden', 'true');
+			slides[next].classList.add('is-active');
+			slides[next].removeAttribute('aria-hidden');
+			dots.forEach((d, i) => (i === next ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current')));
+			current = next;
+			remaining = DELAY;
+			if (playing) startFill(dots[next]);
+			else dots.forEach((d) => d.classList.remove('is-timing'));
+			// The old photo stays fully visible under the new one until the fade ends, so the hero never dims.
+			leaveTimer = window.setTimeout(() => prev.classList.remove('is-leaving'), FADE);
+		};
+
+		const setPlaying = (on: boolean) => {
+			playing = on;
+			toggle.setAttribute('aria-label', on ? 'Pause slideshow' : 'Play slideshow');
+			toggle.classList.toggle('is-paused', !on);
+			// Announce slide changes only when the user drives them.
+			wrap.setAttribute('aria-live', on ? 'off' : 'polite');
+			// Restarting after a dot click (no fill running): give the slide a fresh full interval.
+			if (on && !dots[current].classList.contains('is-timing')) {
+				remaining = DELAY;
+				startFill(dots[current]);
+			}
+			sync();
+		};
+
+		// Slides 2 and 3 start loading only after the page (and the LCP image) has finished loading.
+		const loadRest = () => {
+			slides.slice(1).forEach((slide) => {
+				// The load event is the gate. Past it, `lazy` would only add an extra wait for a
+				// visibility check (which never runs in a background tab), so fetch now, at low priority.
+				const img = slide.querySelector('img');
+				if (img) img.loading = 'eager';
+				slide.querySelectorAll<HTMLSourceElement | HTMLImageElement>('[data-srcset]').forEach((el) => {
+					el.srcset = el.dataset.srcset!;
+					el.removeAttribute('data-srcset');
+				});
+				if (img?.dataset.src) {
+					img.src = img.dataset.src;
+					img.removeAttribute('data-src');
+				}
+				slide.setAttribute('aria-hidden', 'true');
+				slide.hidden = false;
+			});
+			controls.hidden = false;
+			ready = true;
+			startFill(dots[current]);
+			setPlaying(true);
+		};
+		// The script may run after `load` has already fired; then start straight away.
+		if (document.readyState === 'complete') loadRest();
+		else window.addEventListener('load', loadRest, { once: true });
+
+		dots.forEach((dot, i) =>
+			dot.addEventListener('click', () => {
+				// Choosing a slide stops autoplay for good (the play button can still restart it).
+				playing = false;
+				setPlaying(false);
+				show(i);
+			}),
+		);
+		toggle.addEventListener('click', () => setPlaying(!playing));
+
+		// Hold autoplay while someone uses the search bar. Mouse only for hover: a tap on a phone
+		// fires "enter" without a matching "leave", which would hold the slideshow forever.
+		if (search) {
+			search.addEventListener('pointerenter', (e) => {
+				if (e.pointerType === 'mouse') (hoverHold = true), sync();
+			});
+			search.addEventListener('pointerleave', (e) => {
+				if (e.pointerType === 'mouse') (hoverHold = false), sync();
+			});
+			search.addEventListener('focusin', () => ((focusHold = true), sync()));
+			search.addEventListener('focusout', (e) => {
+				if (!search.contains(e.relatedTarget as Node | null)) {
+					focusHold = false;
+					sync();
+				}
+			});
+		}
+	}
+</script>
+
+<style>
+	.hero {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		/* Full-bleed, square corners, directly under the header bar. */
+		min-height: var(--hero-min-height);
+		overflow: hidden;
+		color: #fff;
+		background: var(--color-surface-deep);
+	}
+
+	/* Light scrim (35% top, 45% behind the headline and search, 40% bottom) so the photos show.
+	   Worst case is a pure-white sky: by calculation white text on it under 45% is only about 3:1,
+	   under 4.5:1. Not measured on the real photos; the text-shadow on h1 and .hero__sub helps. */
+	.hero::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		background: var(--scrim-hero);
+	}
+
+	.hero__slides {
+		position: absolute;
+		inset: 0;
+		z-index: 0;
+	}
+
+	/* Stacked slides. The incoming one fades in on top; the outgoing one stays opaque underneath. */
+	.hero__slide {
+		position: absolute;
+		inset: 0;
+		opacity: 0;
+		transition: opacity var(--hero-fade) ease;
+	}
+
+	.hero__slide.is-active {
+		z-index: 1;
+		opacity: 1;
+	}
+
+	.hero__slide.is-leaving {
+		opacity: 1;
+		transition: none;
+	}
+
+	.hero__img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.hero__body {
+		position: relative;
+		z-index: 2;
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		text-align: center;
+		padding: var(--hero-pad-y) 16px;
+	}
+
+	h1 {
+		font: 800 36px/1.08 var(--font-sans);
+		letter-spacing: -0.025em;
+		margin: 0 0 12px;
+		max-width: 16ch;
+		text-wrap: balance;
+		text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35);
+	}
+
+	.hero__sub {
+		margin: 0 0 26px;
+		font-size: 15px;
+		max-width: 44ch;
+		opacity: 0.95;
+		text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35);
+	}
+
+	/* Tiny controls along the bottom edge, inside the hero's bottom padding. */
+	.hero__controls {
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: var(--hero-control-inset);
+		z-index: 3;
+		height: var(--hero-control-hit);
+		pointer-events: none;
+	}
+
+	.hero__controls[hidden] {
+		display: none;
+	}
+
+	/* Visible dots sit --hero-dot-gap apart. Their 24px-tall buttons are only as wide as that pitch. */
+	.hero__dots {
+		position: absolute;
+		left: 50%;
+		top: 0;
+		display: flex;
+		transform: translateX(-50%);
+		pointer-events: auto;
+	}
+
+	.hero__dot,
+	.hero__toggle {
+		display: grid;
+		place-items: center;
+		height: var(--hero-control-hit);
+		padding: 0;
+		border: 0;
+		border-radius: var(--radius-pill);
+		background: none;
+		color: #fff;
+		cursor: pointer;
+	}
+
+	.hero__dot {
+		position: relative;
+		width: calc(var(--hero-dot) + var(--hero-dot-gap));
+	}
+
+	.hero__dot[aria-current='true'] {
+		width: calc(var(--hero-dot-active) + var(--hero-dot-gap));
+	}
+
+	/* The visible dot: a 6px circle, or for the active slide an 18px pill whose white fill is the timer. */
+	.hero__dot::before {
+		content: '';
+		width: var(--hero-dot);
+		height: var(--hero-dot);
+		border-radius: var(--radius-pill);
+		background: rgb(255 255 255 / 0.5);
+		transition: width 0.3s ease;
+	}
+
+	.hero__dot[aria-current='true']::before {
+		width: var(--hero-dot-active);
+	}
+
+	.hero__dot::after {
+		content: '';
+		position: absolute;
+		top: 50%;
+		left: calc(var(--hero-dot-gap) / 2);
+		width: var(--hero-dot-active);
+		height: var(--hero-dot);
+		margin-top: calc(var(--hero-dot) / -2);
+		border-radius: var(--radius-pill);
+		background: #fff;
+		transform: scaleX(0);
+		transform-origin: left;
+		visibility: hidden;
+	}
+
+	/* Not auto-playing (dot chosen by hand): the active pill is simply solid white. */
+	.hero__dot[aria-current='true']::after {
+		visibility: visible;
+		transform: scaleX(1);
+	}
+
+	/* Auto-playing: the fill grows left to right over one interval, restarted on each slide. */
+	.hero__dot[aria-current='true'].is-timing::after {
+		animation: hero-fill var(--hero-interval) linear forwards;
+	}
+
+	/* Paused (button, hover or focus on the search bar): the fill stops where it is. */
+	.hero.is-held .hero__dot::after {
+		animation-play-state: paused;
+	}
+
+	@keyframes hero-fill {
+		from {
+			transform: scaleX(0);
+		}
+
+		to {
+			transform: scaleX(1);
+		}
+	}
+
+	.hero__dot:hover::before {
+		background: rgb(255 255 255 / 0.8);
+	}
+
+	.hero__dot:focus-visible,
+	.hero__toggle:focus-visible {
+		outline: 2px solid #fff;
+		outline-offset: 0;
+	}
+
+	/* Pause/play: a small outlined circle in a 24px button. */
+	.hero__toggle {
+		position: absolute;
+		top: 0;
+		right: var(--hero-control-inset);
+		width: var(--hero-control-hit);
+		pointer-events: auto;
+	}
+
+	.hero__toggle::before {
+		content: '';
+		position: absolute;
+		inset: calc((var(--hero-control-hit) - var(--hero-toggle-ring)) / 2);
+		border: 1.5px solid #fff;
+		border-radius: 50%;
+		background: rgb(255 255 255 / 0.12);
+	}
+
+	.hero__toggle:hover::before {
+		background: rgb(255 255 255 / 0.25);
+	}
+
+	.hero__toggle :global(.icon) {
+		position: relative;
+		width: var(--hero-control-icon);
+		height: var(--hero-control-icon);
+	}
+
+	.hero__toggle :global(.hero__ic-play),
+	.hero__toggle.is-paused :global(.hero__ic-pause) {
+		display: none;
+	}
+
+	.hero__toggle.is-paused :global(.hero__ic-play) {
+		display: block;
+	}
+
+	/* Reduced motion: autoplay still runs (pause button available); the photo swaps with a very short fade. */
+	@media (prefers-reduced-motion: reduce) {
+		.hero__slide {
+			transition-duration: 120ms;
+		}
+
+		.hero__dot::before {
+			transition: none;
+		}
+	}
+
+	@media (min-width: 900px) {
+		.hero {
+			min-height: var(--hero-min-height-lg);
+		}
+
+		h1 {
+			font-size: 64px;
+			max-width: 18ch;
+		}
+
+		.hero__sub {
+			font-size: 18px;
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.hero__body {
+			padding: var(--hero-pad-y) 14px;
+		}
+		h1 {
+			font: 800 32px/1.08 var(--font-sans);
+			margin: 0 0 11px;
+		}
+		.hero__sub {
+			margin: 0 0 23px;
+			font-size: 14px;
+		}
+		.hero__dot,
+		.hero__toggle {
+			padding: 0;
+		}
+		.hero__dot::after {
+			margin-top: calc(var(--hero-dot) / -2);
+		}
+		h1 {
+			font-size: 58px;
+		}
+		.hero__sub {
+			font-size: 16px;
+		}
+	}
+</style>

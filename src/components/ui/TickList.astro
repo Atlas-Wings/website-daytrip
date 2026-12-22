@@ -1,0 +1,55 @@
+---
+import tick from '../../assets/illustrations/tick-1.svg?url';
+
+/**
+ * Bulleted list with Art Direction's hand-drawn tick (tick-1 on every line).
+ * The ticks are decorative; the list stays a plain <ul>, so screen readers announce a list.
+ */
+interface Props {
+	items: string[];
+	class?: string;
+}
+
+const { items, class: className } = Astro.props;
+---
+
+<ul class:list={['tick-list', className]}>
+	{
+		items.map((item) => (
+			<li>
+				<span class="tick-list__tick" aria-hidden="true">
+					<img src={tick} alt="" width="20" height="20" decoding="async" />
+				</span>
+				<span>{item}</span>
+			</li>
+		))
+	}
+</ul>
+
+<style>
+	.tick-list {
+		display: grid;
+		gap: var(--tick-list-gap);
+	}
+
+	/* Tick centred on the first line of text: the line is --tick-leading tall. */
+	li {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--tick-text-gap);
+		line-height: var(--tick-leading);
+	}
+
+	.tick-list__tick {
+		flex: none;
+		width: var(--tick-size);
+		height: var(--tick-size);
+		margin-top: calc((var(--tick-leading) - var(--tick-size)) / 2);
+	}
+
+	.tick-list__tick img {
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+</style>

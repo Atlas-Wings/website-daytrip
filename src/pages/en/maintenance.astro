@@ -1,0 +1,34 @@
+---
+import ErrorShell from '../../components/errors/ErrorShell.astro';
+import Icon from '../../components/ui/Icon.astro';
+import { errorContact, maintenance } from '../../data/sample/errors';
+
+// Maintenance (/en/maintenance): the shared error shell for a deploy freeze. No links back into the
+// site (the signature is not a link); only phone and email for urgent pickups.
+// The page itself is static (200). To make it a real 503 during a freeze, route every path to
+// it with a 503 status at the edge (a Vercel rewrite or middleware), not from here.
+const p = maintenance;
+const c = errorContact;
+---
+
+<ErrorShell
+	title={p.title}
+	description={p.description}
+	art="barrier"
+	eyebrow={p.eyebrow}
+	heading={p.heading}
+	text={p.text}
+	homeLink={false}
+>
+	<p class="err-note"><strong>{p.booked.title}</strong> {p.booked.text}</p>
+	<div class="err-row" role="group" aria-label={p.urgentLabel}>
+		<a class="err-btn err-btn--primary err-btn--grow" href={c.phone.href}>
+			<Icon name="call" size={18} />
+			{c.phone.label}
+		</a>
+		<a class="err-btn" href={c.email.href}>
+			<Icon name="sms" size={18} />
+			{c.email.label}
+		</a>
+	</div>
+</ErrorShell>

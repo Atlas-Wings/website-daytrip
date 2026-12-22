@@ -1,0 +1,575 @@
+---
+import Icon from '../ui/Icon.astro';
+import { footerNav, homeHref, languages, legalLinks, otherSites, socialLinks } from '../../data/navigation';
+
+interface Props {
+	lang?: string;
+}
+
+const { lang = 'en' } = Astro.props;
+const liveLanguages = languages.filter((language) => language.live);
+const current = liveLanguages.find((language) => language.code === lang) ?? liveLanguages[0];
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer below-fold">
+	<div class="site-footer__inner">
+		<div class="site-footer__cols">
+			{
+				footerNav.map((group) => (
+					<nav aria-label={group.title}>
+						<h2>{group.title}</h2>
+						<ul>
+							{group.links.map((link) => (
+								<li>
+									<a href={link.href}>{link.label}</a>
+								</li>
+							))}
+						</ul>
+					</nav>
+				))
+			}
+			<!-- nofollow: the owner's sites must not cross-link sitewide (SEO precaution, invisible to visitors). -->
+			<section class="site-footer__sites" aria-labelledby="footer-sites">
+				<h2 id="footer-sites">Our other sites</h2>
+				<ul>
+					{
+						otherSites.map((site) => (
+							<li>
+								{site.before}{' '}
+								<a href={site.href} rel="nofollow noopener">
+									{site.label}
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</section>
+		</div>
+
+		<div class="site-footer__bottom">
+			<div class="site-footer__legal">
+				<a class="site-footer__mark" href={homeHref} aria-label="DayTrip home">
+					<svg aria-hidden="true" focusable="false"><use href="#logo-icon-reversed"></use></svg>
+				</a>
+				<div>
+					<p class="site-footer__copy">© {year} DayTrip. Operated by Atlas Wings.</p>
+					<nav class="site-footer__legal-links" aria-label="Legal">
+						{
+							legalLinks.map((row) => (
+								<ul class="site-footer__legal-row">
+									{row.map((link) => (
+										<li>
+											{'action' in link ? (
+												<button type="button" data-cookie-consent>
+													{link.label}
+												</button>
+											) : (
+												<a href={link.href}>{link.label}</a>
+											)}
+										</li>
+									))}
+								</ul>
+							))
+						}
+					</nav>
+				</div>
+				<!-- Two lines show; "Read more" opens the rest. No JS: the toggle is a native <details>, and :has() lifts the clamp. -->
+				<div class="site-footer__about">
+					<p class="site-footer__desc">
+						DayTrip is operated by Atlas Wings, a travel company based in Marrakech, Morocco. We run day trips, desert
+						tours, activities and private transfers from Marrakech with our own local team. Prices are shown in euros
+						and include all fees listed on each trip.
+					</p>
+					<details class="site-footer__more">
+						<summary>
+							<span class="site-footer__more-open">Read more</span><span class="site-footer__more-close">Read less</span>
+							<Icon name="down" size={16} class="site-footer__chev" />
+						</summary>
+					</details>
+				</div>
+			</div>
+
+			<div class="site-footer__side">
+				<!-- Only English is live. French joins this list when its pages exist. No currency selector: EUR only. -->
+				<details class="site-footer__lang">
+					<summary>
+						<Icon name="globe" size={18} />
+						<span class="site-footer__lang-name"><span class="sr-only">Language: </span>{current.name}</span>
+						<Icon name="down" size={18} class="site-footer__chev" />
+					</summary>
+					<ul class="site-footer__lang-panel">
+						{
+							liveLanguages.map((language) => (
+								<li>
+									<a
+										href={language.href}
+										hreflang={language.code}
+										lang={language.code}
+										aria-current={language.code === current.code ? 'page' : undefined}
+									>
+										{language.name}
+									</a>
+								</li>
+							))
+						}
+					</ul>
+				</details>
+				<ul class="site-footer__social" aria-label="DayTrip on social media">
+					{
+						socialLinks.map((link) => (
+							<li>
+								<a href={link.href} aria-label={link.label}>
+									<Icon name={link.icon} size={24} />
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</div>
+	</div>
+</footer>
+
+<style>
+	/* TripAdvisor's footer (sizes from its live computed styles) in Viator's black. All sizes are tokens. */
+	.site-footer {
+		padding: var(--footer-pad-y) 0;
+		background: var(--color-surface-footer);
+		color: var(--color-text-on-footer);
+	}
+
+	.site-footer__inner {
+		max-width: calc(var(--footer-inner) + 2 * var(--footer-pad-x));
+		margin-inline: auto;
+		padding-inline: var(--space-gutter);
+	}
+
+	.site-footer :focus-visible {
+		outline-color: var(--color-text-on-footer);
+	}
+
+	.site-footer a:hover {
+		color: var(--color-text-on-footer);
+		text-decoration: underline;
+		text-underline-offset: 2px;
+	}
+
+	/* Text links (columns, other sites, legal rows, Cookie Consent, "Read more") turn brand green
+	   on hover and keyboard focus: 4.67:1 on black. Social icons and the language selector keep
+	   their own states. */
+	.site-footer__cols a,
+	.site-footer__legal-links a,
+	.site-footer__legal-links button,
+	.site-footer__more summary {
+		transition: color 150ms ease;
+	}
+
+	.site-footer__cols a:hover,
+	.site-footer__cols a:focus-visible,
+	.site-footer__legal-links a:hover,
+	.site-footer__legal-links a:focus-visible,
+	.site-footer__legal-links button:hover,
+	.site-footer__legal-links button:focus-visible,
+	.site-footer__more summary:hover,
+	.site-footer__more summary:focus-visible {
+		color: var(--color-brand-primary);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.site-footer__cols a,
+		.site-footer__legal-links a,
+		.site-footer__legal-links button,
+		.site-footer__more summary {
+			transition: none;
+		}
+	}
+
+	/* Phones: one column. 600px: two. 900px: fixed 176px columns, ours in tracks 1–3, other sites in 5–6 (368px). */
+	.site-footer__cols {
+		display: grid;
+		grid-template-columns: 1fr;
+		gap: 28px var(--footer-col-gap);
+	}
+
+	h2 {
+		margin: 0 0 var(--footer-heading-gap);
+		font: 400 var(--footer-heading-size) / var(--footer-heading-leading) var(--font-sans);
+		color: var(--color-text-on-footer-muted);
+	}
+
+	.site-footer__cols ul {
+		display: grid;
+		gap: var(--footer-link-gap);
+		font-size: var(--footer-link-size);
+		line-height: var(--footer-link-leading);
+		color: var(--color-text-on-footer);
+	}
+
+	/* A site name never breaks across lines: if it doesn't fit after the sentence, it moves to the
+	   next line whole. The names are short, so they fit the column at every width. */
+	.site-footer__sites a {
+		text-decoration: underline;
+		text-underline-offset: 2px;
+		white-space: nowrap;
+	}
+
+	/* Bottom row: mark + copyright + legal + description on the left, selector and icons on the right. */
+	.site-footer__bottom {
+		display: grid;
+		gap: 24px;
+		margin-top: var(--footer-bottom-gap);
+	}
+
+	.site-footer__legal {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		column-gap: 16px;
+		align-items: start;
+	}
+
+	.site-footer__mark {
+		display: block;
+		border-radius: 8px;
+	}
+
+	.site-footer__mark svg {
+		display: block;
+		width: var(--footer-mark-size);
+		height: var(--footer-mark-size);
+	}
+
+	.site-footer__copy {
+		font-size: var(--footer-small-size);
+		line-height: var(--footer-small-leading);
+		color: var(--color-text-on-footer-muted);
+	}
+
+	/* Two fixed rows; each row may wrap further only on narrow screens. */
+	.site-footer__legal-links {
+		display: grid;
+		row-gap: 2px; /* 22px between rows, as in the reference */
+		margin-top: 4px;
+		font-size: var(--footer-legal-size);
+		font-weight: 700;
+		line-height: var(--footer-legal-leading);
+	}
+
+	.site-footer__legal-row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 2px 16px;
+	}
+
+	/* The cookie button looks exactly like the links next to it. */
+	.site-footer__legal-links a,
+	.site-footer__legal-links button {
+		text-decoration: underline;
+		text-underline-offset: 2px;
+	}
+
+	.site-footer__legal-links button {
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
+	}
+
+	.site-footer__about {
+		grid-column: 1 / -1;
+		margin-top: 8px;
+	}
+
+	.site-footer__desc {
+		font-size: var(--footer-text-size);
+		line-height: var(--footer-text-leading);
+		color: var(--color-text-on-footer-muted);
+	}
+
+	.site-footer__more summary {
+		list-style: none;
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		margin-top: 4px;
+		font-size: var(--footer-legal-size);
+		font-weight: 700;
+		line-height: var(--footer-legal-leading);
+		cursor: pointer;
+	}
+
+	.site-footer__more summary::-webkit-details-marker {
+		display: none;
+	}
+
+	.site-footer__more summary > span {
+		text-decoration: underline;
+		text-underline-offset: 2px;
+	}
+
+	.site-footer__more-close,
+	.site-footer__more[open] .site-footer__more-open {
+		display: none;
+	}
+
+	.site-footer__more[open] .site-footer__more-close {
+		display: inline;
+	}
+
+	.site-footer :global(.site-footer__chev) {
+		transition: transform 0.2s;
+	}
+
+	.site-footer details[open] > summary :global(.site-footer__chev) {
+		transform: rotate(180deg);
+	}
+
+	/* Two lines until "Read more"; :has() lifts the clamp. --clamp-pad keeps descenders of line 2 visible. */
+	@supports selector(:has(*)) {
+		.site-footer__desc {
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 2;
+			line-clamp: 2;
+			overflow: hidden;
+			padding-bottom: var(--clamp-pad);
+			margin-bottom: calc(-1 * var(--clamp-pad));
+		}
+
+		.site-footer__about:has(details[open]) .site-footer__desc {
+			display: block;
+			-webkit-line-clamp: none;
+			line-clamp: none;
+		}
+	}
+
+	@supports not selector(:has(*)) {
+		.site-footer__more {
+			display: none;
+		}
+	}
+
+	.site-footer__side {
+		display: grid;
+		justify-items: start;
+		gap: 12px;
+	}
+
+	.site-footer__lang {
+		position: relative;
+		width: var(--footer-select-width);
+		max-width: 100%;
+	}
+
+	.site-footer__lang summary {
+		list-style: none;
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		height: var(--footer-select-height);
+		padding: var(--footer-select-pad);
+		border: var(--footer-select-border) solid var(--color-border-on-footer);
+		border-radius: var(--footer-select-radius);
+		color: var(--color-text-on-footer);
+		font-size: var(--footer-select-size);
+		font-weight: 700;
+		line-height: 1;
+		cursor: pointer;
+	}
+
+	.site-footer__lang summary:hover {
+		border-color: var(--color-text-on-footer);
+	}
+
+	.site-footer__lang summary::-webkit-details-marker {
+		display: none;
+	}
+
+	.site-footer__lang-name {
+		flex: 1;
+	}
+
+	.site-footer__lang-panel {
+		position: absolute;
+		bottom: calc(100% + 8px);
+		left: 0;
+		right: 0;
+		z-index: 5;
+		padding: 6px;
+		border-radius: var(--footer-select-radius);
+		background: #fff;
+		color: var(--color-text);
+		box-shadow: var(--shadow-card);
+	}
+
+	.site-footer__lang-panel a {
+		display: block;
+		padding: 10px 12px;
+		border-radius: 6px;
+		font-weight: 600;
+	}
+
+	.site-footer__lang-panel a[aria-current='page'] {
+		background: var(--color-surface);
+	}
+
+	.site-footer__lang-panel a:hover {
+		color: var(--color-text);
+	}
+
+	/* 24px icons in touching 48px hit areas; the negative margin lines the first icon up with the edge. */
+	.site-footer__social {
+		display: flex;
+		margin-left: calc((var(--footer-social-icon) - var(--footer-social-hit)) / 2);
+	}
+
+	.site-footer__social a {
+		display: grid;
+		place-items: center;
+		width: var(--footer-social-hit);
+		height: var(--footer-social-hit);
+		border-radius: 50%;
+		color: var(--color-text-on-footer);
+	}
+
+	.site-footer__social a:hover {
+		background: rgb(255 255 255 / 0.12);
+	}
+
+	.site-footer__social :global(.icon) {
+		width: var(--footer-social-icon);
+		height: var(--footer-social-icon);
+	}
+
+	@media (min-width: 600px) {
+		.site-footer__cols {
+			grid-template-columns: repeat(2, 1fr);
+		}
+
+		/* "Our other sites" needs 386px to keep its longest line ("Book airport transfers and private
+		   drivers on Marrakech Taxi") on one line: below 900px it takes the full row. */
+		.site-footer__sites {
+			grid-column: 1 / -1;
+		}
+	}
+
+	@media (min-width: 900px) {
+		.site-footer__inner {
+			padding-inline: var(--footer-pad-x);
+		}
+
+		.site-footer__bottom {
+			margin-top: var(--footer-bottom-gap-lg);
+		}
+
+		/* Link columns and the bottom row share one grid: 176px tracks when there is room
+		   (1184px content), shrinking evenly on narrower screens, plus a last flexible track that
+		   takes what is left, so both rows stay aligned and reach the content's right edge. */
+		.site-footer__cols,
+		.site-footer__bottom {
+			grid-template-columns: repeat(6, minmax(0, var(--footer-col))) minmax(0, 1fr);
+			column-gap: var(--footer-col-gap);
+		}
+
+		/* Column 4 ("Our other sites"), widened so each line fits on one line. Between 900 and 1279px
+		   the 176px tracks shrink, so it starts one (empty) track earlier: 4 to the end. */
+		.site-footer__sites {
+			grid-column: 4 / -1;
+		}
+
+		/* Copyright, legal rows and description stop where column 4 begins, like the reference. */
+		.site-footer__legal {
+			grid-column: 1 / 5;
+		}
+
+		/* Selector and icons line up on the right edge of the content. */
+		.site-footer__side {
+			grid-column: 5 / -1;
+			justify-items: end;
+			align-content: start;
+		}
+
+		.site-footer__social {
+			margin: 0 calc((var(--footer-social-icon) - var(--footer-social-hit)) / 2) 0 0;
+		}
+	}
+
+	/* Full-size tracks: tracks 5–6 plus the trailing flexible track give 416px at 1440 (was 368). */
+	@media (min-width: 1152px) {
+		.site-footer__sites {
+			grid-column: 5 / -1;
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.site-footer__cols {
+			gap: 26px var(--footer-col-gap);
+		}
+		.site-footer__cols ul {
+			gap: var(--footer-link-gap);
+		}
+		.site-footer__bottom {
+			gap: 22px;
+		}
+		.site-footer__legal {
+			column-gap: 14px;
+		}
+		.site-footer__legal-links {
+			row-gap: 2px;
+		}
+		.site-footer__legal-row {
+			gap: 2px 14px;
+		}
+		.site-footer__about {
+			margin-top: 7px;
+		}
+		.site-footer__more summary {
+			gap: 5px;
+			margin-top: 4px;
+		}
+	}
+	@supports selector(:has(*)) {
+		@media (min-width: 1024px) {
+			.site-footer__desc {
+				margin-bottom: calc(-1 * var(--clamp-pad));
+			}
+		}
+	}
+	@media (min-width: 1024px) {
+		.site-footer__side {
+			gap: 11px;
+		}
+		.site-footer__lang summary {
+			gap: 7px;
+		}
+		.site-footer__lang-panel {
+			bottom: calc(100% + 7px);
+			left: 0;
+			right: 0;
+			padding: 5px;
+		}
+		.site-footer__lang-panel a {
+			padding: 9px 11px;
+		}
+		.site-footer__social {
+			margin-left: calc((var(--footer-social-icon) - var(--footer-social-hit)) / 2);
+		}
+		.site-footer__inner {
+			padding-inline: var(--footer-pad-x);
+		}
+		.site-footer__bottom {
+			margin-top: var(--footer-bottom-gap-lg);
+		}
+		.site-footer__cols,
+		.site-footer__bottom {
+			column-gap: var(--footer-col-gap);
+		}
+		.site-footer__social {
+			margin: 0 calc((var(--footer-social-icon) - var(--footer-social-hit)) / 2) 0 0;
+		}
+	}
+</style>

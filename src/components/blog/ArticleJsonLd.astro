@@ -1,0 +1,43 @@
+---
+import type { Article, NavLink } from '../../data/types';
+
+// Structured data for an article: BlogPosting and the breadcrumb trail (which ends on the article).
+interface Props {
+	article: Article;
+	crumbs: NavLink[];
+	url: string;
+}
+
+const { article, crumbs, url } = Astro.props;
+const site = Astro.site ?? new URL('https://daytrip.ma');
+const abs = (path: string) => new URL(path, site).href;
+
+const posting = {
+	'@context': 'https://schema.org',
+	'@type': 'BlogPosting',
+	mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+	headline: article.title,
+	description: article.seo.description,
+	image: [article.hero.src],
+	author: { '@type': 'Person', name: article.author.name, jobTitle: article.author.role },
+	publisher: { '@type': 'Organization', name: 'DayTrip', url: abs('/en'), logo: { '@type': 'ImageObject', url: abs('/favicon.svg') } },
+	datePublished: article.publishedAt,
+	dateModified: article.updatedAt ?? article.publishedAt,
+	articleSection: article.category.label,
+	inLanguage: 'en',
+	url,
+};
+
+const breadcrumbs = {
+	'@context': 'https://schema.org',
+	'@type': 'BreadcrumbList',
+	itemListElement: [...crumbs, { label: article.title, href: url }].map((c, i) => ({
+		'@type': 'ListItem',
+		position: i + 1,
+		name: c.label,
+		item: abs(c.href),
+	})),
+};
+---
+
+{[posting, breadcrumbs].map((block) => <script type="application/ld+json" set:html={JSON.stringify(block)} />)}

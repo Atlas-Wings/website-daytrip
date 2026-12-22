@@ -1,0 +1,273 @@
+---
+import { Picture } from 'astro:assets';
+import type { Article } from '../../data/types';
+import Icon from '../ui/Icon.astro';
+import Button from '../ui/Button.astro';
+import { illustration } from '../../lib/illustration';
+import { depositBand } from '../../data/sample/home';
+import { articlePageCopy as copy } from '../../data/sample/articles';
+
+// Article sidebar: related links with small photos, the deposit pitch, and share buttons. Sticky
+// beside the text from 1024px; below the article on smaller screens.
+interface Props {
+	article: Article;
+	/** Absolute URL of the article, for the share links. */
+	url: string;
+}
+
+const { article, url } = Astro.props;
+const art = illustration('deposit-calendar', 120);
+const shareText = encodeURIComponent(article.title);
+const shareUrl = encodeURIComponent(url);
+const shares = [
+	{ label: 'Facebook', icon: 'facebook' as const, href: `https://www.facebook.com/sharer/sharer.php?u=${shareUrl}` },
+	{
+		label: 'Pinterest',
+		icon: 'pinterest' as const,
+		href: `https://www.pinterest.com/pin/create/button/?url=${shareUrl}&media=${encodeURIComponent(article.hero.src)}&description=${shareText}`,
+	},
+];
+---
+
+<aside class="side" aria-label="More from DayTrip">
+	<section class="side__block" aria-labelledby="explore">
+		<p id="explore" class="side__title">{copy.explore}</p>
+		<ul class="side__links">
+			{
+				article.explore.map((link) => (
+					<li>
+						<a href={link.href}>
+							<Picture
+								class="side__thumb"
+								src={link.photo.src}
+								width={link.photo.width}
+								height={link.photo.height}
+								alt={link.photo.alt}
+								widths={[64, 128]}
+								sizes="64px"
+								formats={['avif']}
+								fallbackFormat="webp"
+								loading="lazy"
+								decoding="async"
+							/>
+							<span>{link.label}</span>
+						</a>
+					</li>
+				))
+			}
+		</ul>
+	</section>
+
+	<section class="side__promo" aria-labelledby="side-promo">
+		<div class="side__art" style={`aspect-ratio: ${art.ratio}`} aria-hidden="true">
+			{art.src && <img src={art.src} alt="" width={art.width} height={art.height} loading="lazy" decoding="async" />}
+		</div>
+		<p id="side-promo" class="side__promo-title">{depositBand.title}</p>
+		<p>{depositBand.text}</p>
+		<Button href={depositBand.cta.href} size="sm">{depositBand.cta.label}</Button>
+	</section>
+
+	<section class="side__block" aria-labelledby="share">
+		<p id="share" class="side__title">{copy.share}</p>
+		<ul class="side__share">
+			{
+				shares.map((share) => (
+					<li>
+						<a class="side__icon" href={share.href} target="_blank" rel="noopener noreferrer" aria-label={`Share on ${share.label} (opens in a new tab)`}>
+							<Icon name={share.icon} size={18} />
+						</a>
+					</li>
+				))
+			}
+			<li>
+				<button class="side__icon" type="button" data-copy-link={url} aria-label={copy.copyLink} data-copied={copy.copied}>
+					<Icon name="share" size={18} />
+				</button>
+			</li>
+		</ul>
+		<p class="sr-only" role="status" data-copy-status></p>
+	</section>
+</aside>
+
+<style>
+	.side {
+		display: flex;
+		flex-direction: column;
+		gap: 32px;
+	}
+
+	.side__title {
+		margin-bottom: 12px;
+		font: 700 16px/1.3 var(--font-sans);
+	}
+
+	.side__links {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.side__links a {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		font-size: 14px;
+		font-weight: 600;
+		line-height: 1.35;
+	}
+
+	.side__links a:hover span {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	/* <Picture> wraps the img in a <picture>, which is the flex item: keep it from shrinking. */
+	.side__links :global(picture) {
+		flex: none;
+	}
+
+	.side :global(.side__thumb) {
+		flex: none;
+		width: 64px;
+		height: 64px;
+		border-radius: var(--radius-card);
+		object-fit: cover;
+		background: var(--color-surface);
+	}
+
+	/* Deposit pitch: the lavender of the home deposit band, as a card. */
+	.side__promo {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 8px;
+		padding: 20px;
+		border-radius: var(--radius-card);
+		background: var(--color-surface-lavender);
+	}
+
+	.side__art {
+		width: 120px;
+		margin-bottom: 4px;
+	}
+
+	.side__art img {
+		width: 100%;
+		height: 100%;
+	}
+
+	.side__promo-title {
+		font: 700 18px/1.3 var(--font-sans);
+	}
+
+	.side__promo p:not(.side__promo-title) {
+		margin-bottom: 8px;
+		font-size: 14px;
+		line-height: 1.5;
+		color: var(--color-text-muted);
+	}
+
+	.side__share {
+		display: flex;
+		gap: 8px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.side__icon {
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		padding: 0;
+		border: 1px solid var(--color-border);
+		border-radius: 50%;
+		background: var(--color-bg);
+		color: var(--color-text);
+		cursor: pointer;
+		transition: background-color 0.15s;
+	}
+
+	.side__icon:hover {
+		background: var(--color-surface);
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.side {
+			gap: 28px;
+		}
+		.side__title {
+			margin-bottom: 11px;
+			font: 700 14px/1.3 var(--font-sans);
+		}
+		.side__links {
+			gap: 11px;
+			margin: 0;
+		}
+		.side__links a {
+			gap: 11px;
+			font-size: 13px;
+			font-weight: 600;
+			line-height: 1.35;
+		}
+		.side :global(.side__thumb) {
+			width: 58px;
+			height: 58px;
+		}
+		.side__promo {
+			gap: 7px;
+			padding: 18px;
+		}
+		.side__art {
+			width: 108px;
+			margin-bottom: 4px;
+		}
+		.side__art img {
+			width: 100%;
+			height: 100%;
+		}
+		.side__promo-title {
+			font: 700 16px/1.3 var(--font-sans);
+		}
+		.side__promo p:not(.side__promo-title) {
+			margin-bottom: 7px;
+			font-size: 13px;
+			line-height: 1.5;
+		}
+		.side__share {
+			gap: 7px;
+			margin: 0;
+			padding: 0;
+		}
+		.side__icon {
+			width: 36px;
+			height: 36px;
+			padding: 0;
+		}
+	}
+</style>
+
+<script>
+	// Copy link: the system share sheet where there is one, otherwise the clipboard.
+	for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy-link]')) {
+		const status = button.closest('section')?.querySelector('[data-copy-status]');
+		button.addEventListener('click', async () => {
+			const url = button.dataset.copyLink!;
+			try {
+				if (navigator.share) await navigator.share({ title: document.title, url });
+				else {
+					await navigator.clipboard.writeText(url);
+					if (status) status.textContent = button.dataset.copied ?? '';
+				}
+			} catch {
+				// Share sheet closed or clipboard blocked: nothing to do.
+			}
+		});
+	}
+</script>

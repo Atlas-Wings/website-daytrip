@@ -1,0 +1,563 @@
+---
+import { Picture } from 'astro:assets';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../../components/trip/Breadcrumbs.astro';
+import Button from '../../../components/ui/Button.astro';
+import GuideCard from '../../../components/ui/GuideCard.astro';
+import PopularLinks from '../../../components/home/PopularLinks.astro';
+import RichText from '../../../components/blog/RichText.astro';
+import ArticleTripCard from '../../../components/blog/ArticleTripCard.astro';
+import ArticleSidebar from '../../../components/blog/ArticleSidebar.astro';
+import ArticleJsonLd from '../../../components/blog/ArticleJsonLd.astro';
+import TripRow from '../../../components/blog/TripRow.astro';
+import type { Article, NavLink, Trip } from '../../../data/types';
+import { articles, articlePageCopy as copy, guidesHref } from '../../../data/sample/articles';
+import { topTrips } from '../../../data/sample/trips';
+import { guideListings } from '../../../data/sample/guides-hub';
+import { homeHref } from '../../../data/navigation';
+
+export function getStaticPaths() {
+	return articles.map((article) => ({ params: { slug: article.slug }, props: { article } }));
+}
+
+interface Props {
+	article: Article;
+}
+
+const { article } = Astro.props;
+const path = `${guidesHref}/${article.slug}`;
+const url = new URL(path, Astro.site ?? 'https://daytrip.ma').href;
+const crumbs: NavLink[] = [{ label: 'Home', href: homeHref }, { label: copy.guides, href: guidesHref }, article.category];
+
+const tripById = (id: string) => topTrips.find((t) => t.id === id);
+const moreTrips = article.moreTrips.map(tripById).filter((t): t is Trip => t !== undefined);
+// "Keep reading": other guides from the hub list, newest first, those already written before the rest.
+const live = new Set(articles.map((a) => `${guidesHref}/${a.slug}`));
+const related = guideListings
+	.filter((g) => g.href !== path)
+	.sort((a, b) => Number(live.has(b.href)) - Number(live.has(a.href)))
+	.slice(0, 3);
+
+const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const shownDate = article.updatedAt ?? article.publishedAt;
+---
+
+<BaseLayout title={article.seo.title} description={article.seo.description} lang="en" canonicalPath={path}>
+	<ArticleJsonLd slot="head" article={article} crumbs={crumbs} url={url} />
+
+	<div class="container">
+		<div class="article-layout">
+			<header class="article-head">
+				<Breadcrumbs items={crumbs} linkLast />
+				<h1 id="article-title">{article.title}</h1>
+				<p class="article-dek">{article.dek}</p>
+				<div class="byline">
+					<span class="byline__avatar" aria-hidden="true">{article.author.initials}</span>
+					<p class="byline__text">
+						<span>{copy.by} <a href="#author" class="byline__name">{article.author.name}</a></span>
+						<span class="byline__meta">
+							{copy.minRead(article.readingMinutes)}
+							<span aria-hidden="true">·</span>
+							{article.updatedAt ? copy.updated : copy.published} <time datetime={shownDate}>{dateFormat.format(new Date(shownDate))}</time>
+						</span>
+					</p>
+				</div>
+			</header>
+
+			<article class="article-body" aria-labelledby="article-title">
+				<figure class="hero">
+					<Picture
+						class="hero__img"
+						src={article.hero.src}
+						width={article.hero.width}
+						height={article.hero.height}
+						alt={article.hero.alt}
+						widths={[400, 720, 1080, 1440]}
+						sizes="(min-width: 784px) 720px, calc(100vw - 32px)"
+						formats={['avif']}
+						fallbackFormat="webp"
+						loading="eager"
+						fetchpriority="high"
+					/>
+					{
+						(article.hero.caption || article.hero.credit) && (
+							<figcaption>
+								{article.hero.caption} {article.hero.credit && <span class="hero__credit">{article.hero.credit}</span>}
+							</figcaption>
+						)
+					}
+				</figure>
+
+				<div class="prose">
+					<RichText paragraphs={article.intro} />
+				</div>
+
+				{
+					article.sections.map((section, i) => {
+						const trip = tripById(section.trip.id);
+						return (
+							<section class="article-section" id={section.id} aria-labelledby={`${section.id}-title`}>
+								<h2 id={`${section.id}-title`}>
+									{i + 1}. {section.heading}
+								</h2>
+								<div class="prose">
+									<RichText paragraphs={section.body} />
+									{section.tip && <RichText paragraphs={[section.tip]} label={copy.tip} class="tip" />}
+								</div>
+								{trip && (
+									<div class="article-section__trip">
+										<ArticleTripCard trip={trip} excerpt={section.trip.excerpt} />
+									</div>
+								)}
+							</section>
+						);
+					})
+				}
+
+				{
+					article.outro && (
+						<div class="prose article-outro">
+							<RichText paragraphs={article.outro} />
+						</div>
+					)
+				}
+
+				<div class="article-cta">
+					<Button href={article.cta.href} size="lg">{article.cta.label}</Button>
+				</div>
+
+				<div class="author" id="author">
+					<span class="author__avatar" aria-hidden="true">{article.author.initials}</span>
+					<div>
+						<p class="author__label">{copy.aboutAuthor}</p>
+						<p class="author__name">{article.author.name}</p>
+						<p class="author__role">{article.author.role}</p>
+						<p class="author__bio">{article.author.bio}</p>
+					</div>
+				</div>
+			</article>
+
+			<div class="article-aside">
+				<div class="article-aside__sticky">
+					<ArticleSidebar article={article} url={url} />
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<TripRow id="more-ways" title={copy.moreWays} trips={moreTrips} />
+
+	<section class="container section below-fold keep" aria-labelledby="keep-reading">
+		<h2 id="keep-reading">{copy.keepReading}</h2>
+		<ul class="keep__grid">
+			{
+				related.map((guide) => (
+					<li>
+						<GuideCard guide={guide} sizes="(min-width: 1440px) 415px, (min-width: 900px) calc((100vw - 184px) / 3), calc(100vw - 32px)" />
+					</li>
+				))
+			}
+		</ul>
+	</section>
+
+	<PopularLinks />
+</BaseLayout>
+
+<style>
+	/* Phones and tablets: one column (head, article, sidebar), the text column capped at
+	   --article-body and centred. From 1024px: the text on the left, the sidebar beside it from the
+	   hero photo down, both centred together. */
+	.article-layout {
+		display: grid;
+		grid-template-columns: minmax(0, var(--article-body));
+		grid-template-areas:
+			'head'
+			'body'
+			'aside';
+		justify-content: center;
+	}
+
+	.article-head {
+		grid-area: head;
+	}
+
+	.article-body {
+		grid-area: body;
+		min-width: 0;
+	}
+
+	.article-aside {
+		grid-area: aside;
+		margin-top: 56px;
+	}
+
+	@media (min-width: 1024px) {
+		.article-layout {
+			grid-template-columns: minmax(0, var(--article-body)) var(--article-aside);
+			grid-template-areas:
+				'head .'
+				'body aside';
+			column-gap: var(--article-gap);
+		}
+
+		.article-aside {
+			margin-top: 0;
+		}
+
+		/* Sticks under the header, and moves up when the header slides away. */
+		.article-aside__sticky {
+			position: sticky;
+			top: calc(var(--header-height) + 24px);
+			transition: top var(--header-slide) ease;
+		}
+
+		:global(body:has(.site-header[data-hidden])) .article-aside__sticky {
+			top: 24px;
+		}
+	}
+
+	h1 {
+		margin-top: 4px;
+		font: 800 var(--article-h1) / 1.15 var(--font-sans);
+		letter-spacing: -0.02em;
+		color: var(--color-ink-green);
+		text-wrap: balance;
+	}
+
+	.article-dek {
+		margin-top: 12px;
+		font-size: 18px;
+		line-height: 1.5;
+		color: var(--color-text-muted);
+	}
+
+	.byline {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		margin: 20px 0 24px;
+	}
+
+	.byline__avatar,
+	.author__avatar {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: var(--article-avatar);
+		height: var(--article-avatar);
+		border-radius: 50%;
+		background: var(--color-surface-mint);
+		color: var(--color-action);
+		font-size: 14px;
+		font-weight: 700;
+	}
+
+	.byline__text {
+		display: flex;
+		flex-direction: column;
+		font-size: 14px;
+		line-height: 1.45;
+	}
+
+	.byline__name {
+		font-weight: 600;
+		text-decoration: underline;
+		text-decoration-color: transparent;
+		text-underline-offset: 3px;
+	}
+
+	.byline__name:hover {
+		text-decoration-color: currentColor;
+	}
+
+	.byline__meta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 6px;
+		color: var(--color-text-muted);
+	}
+
+	.hero {
+		margin: 0;
+	}
+
+	.hero :global(.hero__img) {
+		display: block;
+		width: 100%;
+		height: auto;
+		aspect-ratio: 3 / 2;
+		object-fit: cover;
+		border-radius: var(--radius-card);
+		background: var(--color-surface);
+	}
+
+	figcaption {
+		margin-top: 8px;
+		font-size: 13px;
+		line-height: 1.45;
+		color: var(--color-text-muted);
+	}
+
+	.hero__credit {
+		font-style: italic;
+	}
+
+	/* Body text: TripAdvisor-like reading comfort, at most ~70 characters a line. */
+	.prose {
+		font-size: var(--article-text-size);
+		line-height: var(--article-text-leading);
+	}
+
+	.prose :global(p) {
+		margin-top: 1em;
+	}
+
+	.prose :global(a) {
+		color: var(--color-action);
+		font-weight: 600;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		text-decoration-thickness: 1px;
+	}
+
+	.prose :global(a:hover) {
+		color: var(--color-action-hover);
+		text-decoration-thickness: 2px;
+	}
+
+	/* "Tip:" line: a mint note. */
+	.prose :global(.tip) {
+		margin-top: 16px;
+		padding: 12px 16px;
+		border-radius: var(--radius-card);
+		background: var(--color-surface-mint);
+		font-size: 15px;
+		line-height: 1.6;
+	}
+
+	.hero + .prose :global(p:first-child) {
+		margin-top: 24px;
+	}
+
+	.article-section {
+		margin-top: var(--article-section-gap);
+		scroll-margin-top: calc(var(--header-height) + 16px);
+	}
+
+	h2 {
+		font: 700 var(--article-h2) / 1.25 var(--font-sans);
+		letter-spacing: -0.01em;
+	}
+
+	.article-section h2 + .prose :global(p:first-child) {
+		margin-top: 12px;
+	}
+
+	.article-section__trip {
+		margin-top: 24px;
+	}
+
+	.article-outro {
+		margin-top: var(--article-section-gap);
+	}
+
+	.article-cta {
+		margin-top: 32px;
+	}
+
+	.article-cta :global(.btn) {
+		width: 100%;
+		border-radius: var(--radius-card);
+		white-space: normal;
+		text-align: center;
+	}
+
+	/* About the author (TripAdvisor puts it at the end of the story). */
+	.author {
+		display: flex;
+		gap: 16px;
+		margin-top: 40px;
+		padding-top: 24px;
+		border-top: 1px solid var(--color-border);
+		scroll-margin-top: calc(var(--header-height) + 16px);
+	}
+
+	.author__avatar {
+		--article-avatar: 56px;
+		font-size: 18px;
+	}
+
+	.author__label {
+		font-size: 12px;
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--color-text-muted);
+	}
+
+	.author__name {
+		margin-top: 2px;
+		font-size: 17px;
+		font-weight: 700;
+	}
+
+	.author__role {
+		font-size: 14px;
+		color: var(--color-text-muted);
+	}
+
+	.author__bio {
+		margin-top: 8px;
+		font-size: 15px;
+		line-height: 1.6;
+	}
+
+	/* Keep reading: same cards and grid as the home "Plan your trip" row. */
+	.keep h2 {
+		margin-bottom: 20px;
+		font: 700 28px/1.15 var(--font-sans);
+		letter-spacing: -0.02em;
+	}
+
+	.keep__grid {
+		display: grid;
+		grid-template-columns: 1fr;
+		gap: 40px var(--story-gap);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	@media (min-width: 900px) {
+		.keep__grid {
+			grid-template-columns: repeat(3, 1fr);
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.article-aside {
+			margin-top: 50px;
+			margin-top: 0;
+		}
+		.article-aside__sticky {
+			top: calc(var(--header-height) + 22px);
+		}
+		:global(body:has(.site-header[data-hidden])) .article-aside__sticky {
+			top: 22px;
+		}
+		h1 {
+			margin-top: 4px;
+		}
+		.article-dek {
+			margin-top: 11px;
+			font-size: 16px;
+			line-height: 1.5;
+		}
+		.byline {
+			gap: 11px;
+			margin: 18px 0 22px;
+		}
+		.byline__avatar,
+		.author__avatar {
+			font-size: 13px;
+			font-weight: 700;
+		}
+		.byline__text {
+			font-size: 13px;
+			line-height: 1.45;
+		}
+		.byline__name {
+			font-weight: 600;
+		}
+		.byline__meta {
+			gap: 0 5px;
+		}
+		.hero {
+			margin: 0;
+		}
+		figcaption {
+			margin-top: 7px;
+			font-size: 12px;
+			line-height: 1.45;
+		}
+		.hero__credit {
+			font-style: italic;
+		}
+		.prose {
+			font-size: var(--article-text-size);
+			line-height: var(--article-text-leading);
+		}
+		.prose :global(p) {
+			margin-top: 1em;
+		}
+		.prose :global(a) {
+			font-weight: 600;
+		}
+		.prose :global(.tip) {
+			margin-top: 14px;
+			padding: 11px 14px;
+			font-size: 14px;
+			line-height: 1.6;
+		}
+		.hero + .prose :global(p:first-child) {
+			margin-top: 22px;
+		}
+		.article-section {
+			margin-top: var(--article-section-gap);
+			scroll-margin-top: calc(var(--header-height) + 14px);
+		}
+		h2 {
+			font: 700 var(--article-h2) / 1.25 var(--font-sans);
+		}
+		.article-section h2 + .prose :global(p:first-child) {
+			margin-top: 11px;
+		}
+		.article-section__trip {
+			margin-top: 22px;
+		}
+		.article-outro {
+			margin-top: var(--article-section-gap);
+		}
+		.article-cta {
+			margin-top: 28px;
+		}
+		.author {
+			gap: 14px;
+			margin-top: 36px;
+			padding-top: 22px;
+			scroll-margin-top: calc(var(--header-height) + 14px);
+		}
+		.author__avatar {
+			--article-avatar: 50px;
+			font-size: 16px;
+		}
+		.author__label {
+			font-size: 11px;
+			font-weight: 600;
+		}
+		.author__name {
+			margin-top: 2px;
+			font-size: 15px;
+			font-weight: 700;
+		}
+		.author__role {
+			font-size: 13px;
+		}
+		.author__bio {
+			margin-top: 7px;
+			font-size: 14px;
+			line-height: 1.6;
+		}
+		.keep h2 {
+			margin-bottom: 18px;
+			font: 700 25px/1.15 var(--font-sans);
+		}
+		.keep__grid {
+			gap: 36px var(--story-gap);
+			margin: 0;
+			padding: 0;
+		}
+	}
+</style>

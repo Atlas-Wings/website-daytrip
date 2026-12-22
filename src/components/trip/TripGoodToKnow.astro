@@ -1,0 +1,60 @@
+---
+import TripSection from './TripSection.astro';
+import type { TripDetail } from '../../data/types';
+import { tripPageCopy } from '../../data/sample/trip-details';
+
+interface Props {
+	trip: TripDetail;
+}
+
+const { trip } = Astro.props;
+---
+
+<TripSection id="good-to-know" title={tripPageCopy.headings.goodToKnow}>
+	<ul class="know">{trip.goodToKnow.map((item) => <li>{item}</li>)}</ul>
+</TripSection>
+
+<style>
+	.know {
+		display: grid;
+		gap: 10px 32px;
+	}
+
+	li {
+		position: relative;
+		padding-left: 18px;
+		line-height: 1.5;
+	}
+
+	li::before {
+		content: '';
+		position: absolute;
+		top: 0.6em;
+		left: 2px;
+		width: 6px;
+		height: 6px;
+		border-radius: 50%;
+		background: var(--color-text);
+	}
+
+	@media (min-width: 600px) {
+		.know {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.know {
+			gap: 9px 28px;
+		}
+		li {
+			padding-left: 16px;
+		}
+		li::before {
+			width: 5px;
+			height: 5px;
+		}
+	}
+</style>

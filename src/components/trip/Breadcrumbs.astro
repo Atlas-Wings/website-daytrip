@@ -1,0 +1,79 @@
+---
+import type { NavLink } from '../../data/types';
+
+// Breadcrumb trail; the last item is the current page (no link), unless `linkLast` is set (a blog
+// article's trail ends on its category, a page of its own). The page outputs the matching
+// BreadcrumbList JSON-LD.
+interface Props {
+	items: NavLink[];
+	linkLast?: boolean;
+}
+
+const { items, linkLast = false } = Astro.props;
+---
+
+<nav class="crumbs" aria-label="Breadcrumb">
+	<ol>
+		{
+			items.map((item, i) => (
+				<li>{i < items.length - 1 || linkLast ? <a href={item.href}>{item.label}</a> : <span aria-current="page">{item.label}</span>}</li>
+			))
+		}
+	</ol>
+</nav>
+
+<style>
+	.crumbs {
+		padding-block: 16px 12px;
+		font-size: 13px;
+		color: var(--color-text-muted);
+	}
+
+	ol {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px 0;
+	}
+
+	li + li::before {
+		content: '›';
+		margin-inline: 8px;
+		color: var(--color-icon-muted);
+	}
+
+	a {
+		color: inherit;
+		text-decoration: underline;
+		text-decoration-color: transparent;
+		text-underline-offset: 3px;
+		transition: text-decoration-color 0.15s;
+	}
+
+	a:hover {
+		color: var(--color-text);
+		text-decoration-color: currentColor;
+	}
+
+	[aria-current] {
+		color: var(--color-text);
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.crumbs {
+			padding-block: 14px 11px;
+			font-size: 12px;
+		}
+		ol {
+			padding: 0;
+		}
+		li + li::before {
+			margin-inline: 7px;
+		}
+	}
+</style>

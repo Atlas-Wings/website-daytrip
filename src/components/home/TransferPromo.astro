@@ -1,0 +1,97 @@
+---
+import Band from '../ui/Band.astro';
+import Button from '../ui/Button.astro';
+import TickList from '../ui/TickList.astro';
+import { airportTransfer } from '../../data/sample/home';
+import { formatPrice } from '../../lib/format';
+---
+
+<!-- Mint band with the art on the left; the deposit band (lavender, art right) alternates with it. -->
+<Band art="airport-transfer" artSide="left" artSize="large" tone="mint" labelledby="airport-transfer" class="transfer-band">
+	<h2 id="airport-transfer">{airportTransfer.title}</h2>
+	<TickList class="transfer__points" items={airportTransfer.points.map((point) => point.label)} />
+	<p class="transfer__from">From <b>{formatPrice(airportTransfer.priceFrom)}</b> per vehicle</p>
+	<Button href={airportTransfer.href}>See transfer prices</Button>
+</Band>
+
+<style>
+	/* The next section starts with a heading whose line spacing sits above its letters; pull it up by
+	   that much so the visible gaps above and below the band match. */
+	:global(.transfer-band) {
+		margin-bottom: var(--transfer-pull);
+	}
+
+	@media (min-width: 900px) {
+		:global(.transfer-band) {
+			margin-bottom: var(--transfer-pull-lg);
+		}
+	}
+
+	/* The list is rendered by TickList, so the class needs :global to reach it.
+	   Phones: scaled down to share the row with the drawing. */
+	:global(.transfer__points) {
+		--tick-size: 14px;
+		--tick-leading: 17px;
+		--tick-text-gap: 6px;
+		--tick-list-gap: 4px;
+		font-size: 12.5px;
+	}
+
+	.transfer__from {
+		font-size: 12px;
+		color: var(--color-text-muted);
+	}
+
+	.transfer__from b {
+		font: 700 20px/1 var(--font-sans);
+		color: var(--color-text);
+	}
+
+	@media (min-width: 900px) {
+		:global(.transfer__points) {
+			--tick-size: 20px;
+			--tick-leading: 22px;
+			--tick-text-gap: 10px;
+			--tick-list-gap: 8px;
+			font-size: 15px;
+		}
+
+		.transfer__from {
+			font-size: 14px;
+		}
+
+		.transfer__from b {
+			font-size: 26px;
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		:global(.transfer__points) {
+			--tick-size: 13px;
+			--tick-leading: 15px;
+			--tick-text-gap: 5px;
+			font-size: 11.5px;
+		}
+		.transfer__from {
+			font-size: 11px;
+		}
+		.transfer__from b {
+			font: 700 18px/1 var(--font-sans);
+		}
+		:global(.transfer__points) {
+			--tick-size: 18px;
+			--tick-leading: 20px;
+			--tick-text-gap: 9px;
+			--tick-list-gap: 7px;
+			font-size: 14px;
+		}
+		.transfer__from {
+			font-size: 13px;
+		}
+		.transfer__from b {
+			font-size: 23px;
+		}
+	}
+</style>

@@ -1,0 +1,91 @@
+---
+import type { Photo } from '../../data/types';
+import { imageReady } from './imageReady';
+
+// A photo from public/images/about/ (already .webp at its final size), or, while the file is
+// missing, a placeholder of the same shape labelled with the file name it waits for.
+interface Props {
+	photo: Photo;
+	class?: string;
+	loading?: 'eager' | 'lazy';
+	fetchpriority?: 'high' | 'auto';
+	/** 'dark' for slots with white text on top (hero, photo cards). */
+	tone?: 'light' | 'dark';
+}
+
+const { photo, class: className, loading = 'lazy', fetchpriority, tone = 'light' } = Astro.props;
+const ready = imageReady(photo.src);
+const file = photo.src.split('/').pop();
+---
+
+{
+	ready ? (
+		<img
+			class:list={['aimg', className]}
+			src={photo.src}
+			width={photo.width}
+			height={photo.height}
+			alt={photo.alt}
+			loading={loading}
+			fetchpriority={fetchpriority}
+			decoding="async"
+		/>
+	) : (
+		<span
+			class:list={['aimg', 'aimg--ph', `aimg--${tone}`, className]}
+			style={`aspect-ratio: ${photo.width} / ${photo.height}`}
+			role={photo.alt ? 'img' : undefined}
+			aria-label={photo.alt || undefined}
+			data-placeholder={photo.src}
+		>
+			<span class="aimg__label" aria-hidden="true">
+				{file}
+			</span>
+		</span>
+	)
+}
+
+<style>
+	.aimg {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	/* Placeholder: a soft wash with the expected file name in the corner. */
+	.aimg--ph {
+		position: relative;
+		background:
+			radial-gradient(120% 90% at 85% 15%, rgb(127 224 190 / 0.55) 0%, transparent 60%),
+			linear-gradient(160deg, var(--color-surface-mint) 0%, var(--color-surface-lavender) 100%);
+	}
+
+	.aimg--dark {
+		background:
+			radial-gradient(120% 90% at 80% 10%, rgb(127 224 190 / 0.35) 0%, transparent 55%),
+			linear-gradient(160deg, #1d5a4a 0%, var(--color-surface-deep) 100%);
+	}
+
+	.aimg__label {
+		position: absolute;
+		top: 10px;
+		right: 10px;
+		padding: 3px 8px;
+		border-radius: var(--radius-pill);
+		background: rgb(255 255 255 / 0.7);
+		font: 600 11px/1.4 var(--font-sans);
+		color: var(--color-text-muted);
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.aimg__label {
+			top: 9px;
+			right: 9px;
+			padding: 3px 7px;
+			font: 600 10px/1.4 var(--font-sans);
+		}
+	}
+</style>

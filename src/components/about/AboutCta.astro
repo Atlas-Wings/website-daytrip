@@ -1,0 +1,193 @@
+---
+import Button from '../ui/Button.astro';
+import AboutImage from './AboutImage.astro';
+import { aboutCta } from '../../data/sample/about';
+
+// The About page's closing band: the shared Band's look (full-bleed mint, text beside art), with
+// two overlapping rounded photos instead of a line illustration. A local variant so Band, which
+// other pages share, stays as it is. Phones: the photos sit under the text.
+const [back, front] = aboutCta.photos;
+---
+
+<section class="acta below-fold" aria-labelledby="about-cta">
+	<div class="container acta__inner">
+		<div class="acta__text">
+			<h2 id="about-cta">{aboutCta.title}</h2>
+			<p>{aboutCta.text}</p>
+			<div class="acta__actions">
+				<Button href={aboutCta.primary.href}>{aboutCta.primary.label}</Button>
+				<Button href={aboutCta.secondary.href} variant="outline">{aboutCta.secondary.label}</Button>
+			</div>
+		</div>
+		<div class="acta__photos" aria-hidden="true">
+			<span class="acta__photo acta__photo--back"><AboutImage photo={back} /></span>
+			<span class="acta__photo acta__photo--front"><AboutImage photo={front} /></span>
+		</div>
+	</div>
+</section>
+
+<style>
+	.acta {
+		margin-top: var(--space-section);
+		padding: 40px 0;
+		overflow: hidden;
+		background: var(--color-surface-mint);
+	}
+
+	.acta__inner {
+		display: grid;
+		gap: 32px;
+	}
+
+	.acta__text {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 12px;
+	}
+
+	.acta h2 {
+		margin: 0;
+		font: 800 26px/1.2 var(--font-sans);
+		letter-spacing: -0.02em;
+		color: var(--color-ink-green);
+	}
+
+	.acta__text > p {
+		max-width: 48ch;
+		font-size: 15px;
+		line-height: 1.55;
+		color: var(--color-text-muted);
+	}
+
+	.acta__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px;
+		margin-top: 6px;
+	}
+
+	/* Two 4:5 photos: one high on the right, one lower on the left, overlapping it. */
+	.acta__photos {
+		position: relative;
+		width: 100%;
+		max-width: 300px;
+		height: 280px;
+		margin-inline: auto;
+	}
+
+	.acta__photo {
+		position: absolute;
+		display: block;
+		width: 54%;
+		aspect-ratio: 4 / 5;
+		overflow: hidden;
+		border-radius: 16px;
+		box-shadow: 0 16px 36px rgb(11 61 50 / 0.18);
+	}
+
+	.acta__photo--back {
+		top: 0;
+		right: 0;
+		transform: rotate(3deg);
+	}
+
+	.acta__photo--front {
+		bottom: 0;
+		left: 0;
+		border: 5px solid var(--color-bg);
+		transform: rotate(-4deg);
+	}
+
+	@media (min-width: 900px) {
+		.acta {
+			margin-top: var(--space-section-lg);
+			padding: 56px 0;
+		}
+
+		.acta__inner {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			align-items: center;
+			gap: 64px;
+			max-width: calc(var(--content-narrow) + 2 * var(--space-gutter-lg));
+		}
+
+		.acta__text {
+			gap: 16px;
+		}
+
+		.acta h2 {
+			font-size: 36px;
+		}
+
+		.acta__text > p {
+			font-size: 17px;
+		}
+
+		.acta__photos {
+			max-width: 420px;
+			height: 380px;
+			margin-right: 0;
+		}
+
+		.acta__photo {
+			width: 52%;
+		}
+
+		.acta__photo--front {
+			border-width: 6px;
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.acta {
+			padding: 36px 0;
+		}
+		.acta__inner {
+			gap: 28px;
+		}
+		.acta__text {
+			gap: 11px;
+		}
+		.acta h2 {
+			font: 800 23px/1.2 var(--font-sans);
+		}
+		.acta__text > p {
+			font-size: 14px;
+			line-height: 1.55;
+		}
+		.acta__actions {
+			gap: 9px;
+			margin-top: 5px;
+		}
+		.acta__photos {
+			max-width: 270px;
+			height: 252px;
+			margin-inline: auto;
+		}
+		.acta {
+			margin-top: var(--space-section-lg);
+			padding: 50px 0;
+		}
+		.acta__inner {
+			gap: 58px;
+			max-width: calc(var(--content-narrow) + 2 * var(--space-gutter-lg));
+		}
+		.acta__text {
+			gap: 14px;
+		}
+		.acta h2 {
+			font-size: 32px;
+		}
+		.acta__text > p {
+			font-size: 15px;
+		}
+		.acta__photos {
+			max-width: 378px;
+			height: 342px;
+			margin-right: 0;
+		}
+	}
+</style>

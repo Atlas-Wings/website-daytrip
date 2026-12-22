@@ -1,0 +1,393 @@
+---
+// The one shell for every error page (404, 500, maintenance), so they can't drift apart.
+// A bare page: no site header or footer. The block is centred in the viewport: the drawing
+// (ErrorArt, or its PNG), a small label, the heading and a line of text, then the page's own
+// slot (an action row, a note). A faded DayTrip signature sits at the bottom.
+// Always noindex, nofollow, and no canonical link or JSON-LD: an error page must never be the
+// canonical version of a URL. BaseLayout always prints a canonical, so this is its own layout.
+// The status code comes from the page itself (Astro serves 404/500 with theirs; maintenance needs
+// an edge rewrite for a 503, see maintenance.astro).
+//
+// Shared action styles, used from the pages' slots (global, so slot content picks them up):
+//   .err-row         one row of actions at every width, the 404 search row's size
+//   .err-btn         outline pill, the same height, radius, border and font as the search field
+//   .err-btn--primary  filled green
+//   .err-btn--grow   takes the rest of the row
+//   .err-btn__long / .err-btn__short   full label from 480px, short label below
+//   .err-note        one short line under the text
+//   .err-links       a quiet line of small links under the row
+import '@fontsource/plus-jakarta-sans/400.css';
+import '@fontsource/plus-jakarta-sans/500.css';
+import '@fontsource/plus-jakarta-sans/600.css';
+import '@fontsource/plus-jakarta-sans/700.css';
+import '@fontsource/plus-jakarta-sans/800.css';
+import fontMain from '@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-400-normal.woff2?url';
+import '../../styles/tokens.css';
+import '../../styles/global.css';
+import IconSprite from '../ui/IconSprite.astro';
+import ErrorArt from './ErrorArt.astro';
+import { homeHref } from '../../data/navigation';
+
+interface Props {
+	title: string;
+	description: string;
+	art: 'lost' | 'broken' | 'barrier';
+	eyebrow: string;
+	heading: string;
+	text: string;
+	/** The signature links home; false on maintenance (nothing leads back into a site that is down). */
+	homeLink?: boolean;
+}
+
+const { title, description, art, eyebrow, heading, text, homeLink = true } = Astro.props;
+const SignTag = homeLink ? 'a' : 'span';
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<!-- Error pages stay out of search results for good (not a launch TODO). -->
+		<meta name="robots" content="noindex, nofollow" />
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="icon" href="/favicon.ico" />
+		<meta name="theme-color" content="#0B3D32" />
+		<link rel="preload" href={fontMain} as="font" type="font/woff2" crossorigin />
+	</head>
+	<body class="err">
+		<IconSprite />
+		<a class="skip-link" href="#main">Skip to content</a>
+		<main id="main">
+			<section class="container err-wrap" aria-labelledby="err-title">
+				<div class="err-hero">
+					<ErrorArt kind={art} class="err-hero__art" />
+					<p class="err-hero__eyebrow">{eyebrow}</p>
+					<h1 id="err-title">{heading}</h1>
+					<p class="err-hero__text">{text}</p>
+					<slot />
+				</div>
+			</section>
+		</main>
+		<footer class="err-sign">
+			<SignTag
+				class="err-sign__logo"
+				href={homeLink ? homeHref : undefined}
+				role={homeLink ? undefined : 'img'}
+				aria-label={homeLink ? 'DayTrip home' : 'DayTrip'}
+			>
+				<svg width="20" height="20" aria-hidden="true" focusable="false">
+					<use href="#logo-icon" />
+				</svg>
+				<span class="err-sign__word" aria-hidden="true">DayTrip</span>
+			</SignTag>
+		</footer>
+	</body>
+</html>
+
+<style>
+	.err {
+		display: flex;
+		flex-direction: column;
+		min-height: 100vh;
+		min-height: 100dvh;
+	}
+
+	main {
+		display: flex;
+		flex: 1;
+		align-items: center;
+	}
+
+	.err-wrap {
+		padding-top: 16px;
+		padding-bottom: 40px;
+	}
+
+	/* The centred block: drawing, label, heading, text, then the page's slot. */
+	.err-hero {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		max-width: 680px;
+		margin-inline: auto;
+		text-align: center;
+	}
+
+	.err-hero :global(.err-hero__art) {
+		margin-bottom: 20px;
+	}
+
+	.err-hero__eyebrow {
+		margin: 0 0 8px;
+		font: 700 13px/1.3 var(--font-sans);
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--color-brand-primary);
+	}
+
+	h1 {
+		margin: 0;
+		font: 800 32px/1.1 var(--font-sans);
+		letter-spacing: -0.02em;
+		color: var(--color-ink-green);
+		text-wrap: balance;
+	}
+
+	.err-hero__text {
+		max-width: 52ch;
+		margin-top: 12px;
+		font-size: 16px;
+		line-height: 1.55;
+		color: var(--color-text-muted);
+	}
+
+	/* One short line under the text (maintenance: "Already booked?"). */
+	.err-hero :global(.err-note) {
+		max-width: 52ch;
+		margin-top: 10px;
+		font-size: 15px;
+		line-height: 1.55;
+		color: var(--color-text-muted);
+	}
+
+	.err-hero :global(.err-note strong) {
+		font-weight: 700;
+		color: var(--color-ink-green);
+	}
+
+	/* The action row: one row at every width, the 404 search row's size. */
+	.err-hero :global(.err-row) {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		width: 100%;
+		max-width: 640px;
+		margin-top: 24px;
+	}
+
+	/* Outline pill. Height = the search pill's: padding 6 + input 40 + 6 + 1px border each side. */
+	.err-hero :global(.err-btn) {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		justify-content: center;
+		gap: 4px;
+		box-sizing: border-box;
+		min-width: 0;
+		height: 54px;
+		padding: 0 13px;
+		border: 1px solid var(--color-action);
+		border-radius: var(--radius-pill);
+		background: var(--color-bg);
+		font: 600 15px/1 var(--font-sans);
+		color: var(--color-action);
+		white-space: nowrap;
+		transition: background-color 0.15s;
+	}
+
+	.err-hero :global(.err-btn:hover) {
+		background: var(--color-surface-mint);
+	}
+
+	.err-hero :global(.err-btn--primary) {
+		background: var(--color-action);
+		color: var(--color-on-action);
+	}
+
+	.err-hero :global(.err-btn--primary:hover) {
+		background: var(--color-action-hover);
+	}
+
+	.err-hero :global(.err-btn--grow) {
+		flex: 1;
+	}
+
+	.err-hero :global(.err-btn .icon),
+	.err-hero :global(.err-btn__icon) {
+		flex: none;
+		width: 18px;
+		height: 18px;
+	}
+
+	.err-hero :global(.err-btn__long) {
+		display: none;
+	}
+
+	/* A quiet line of small links under the row (500: phone, email). */
+	.err-hero :global(.err-links) {
+		margin-top: 16px;
+		font-size: 14px;
+		line-height: 1.6;
+		color: var(--color-text-muted);
+	}
+
+	.err-hero :global(.err-links a) {
+		font-weight: 600;
+		color: var(--color-ink-green);
+		text-decoration: underline;
+		text-decoration-color: rgb(11 61 50 / 0.25);
+		text-underline-offset: 3px;
+		white-space: nowrap;
+	}
+
+	.err-hero :global(.err-links a:hover) {
+		text-decoration-color: currentColor;
+	}
+
+	.err-hero :global(.err-links__sep) {
+		margin-inline: 6px;
+		opacity: 0.6;
+	}
+
+	/* The signature: small, centred and quiet, with room above it. */
+	.err-sign {
+		display: flex;
+		justify-content: center;
+		padding: 48px 16px 28px;
+	}
+
+	.err-sign__logo {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		color: var(--color-ink-green);
+		opacity: 0.45;
+		transition: opacity 0.15s;
+	}
+
+	a.err-sign__logo:hover,
+	a.err-sign__logo:focus-visible {
+		opacity: 0.8;
+	}
+
+	.err-sign__logo svg {
+		filter: grayscale(1);
+	}
+
+	.err-sign__word {
+		font: 800 15px/1 var(--font-sans);
+		letter-spacing: -0.02em;
+	}
+
+	@media (min-width: 480px) {
+		.err-hero :global(.err-row) {
+			gap: 12px;
+		}
+
+		.err-hero :global(.err-btn) {
+			gap: 6px;
+			padding: 0 20px;
+		}
+
+		.err-hero :global(.err-btn__long) {
+			display: inline;
+		}
+
+		.err-hero :global(.err-btn__short) {
+			display: none;
+		}
+	}
+
+	@media (min-width: 900px) {
+		.err-wrap {
+			padding-top: 24px;
+			padding-bottom: 64px;
+		}
+
+		.err-hero :global(.err-hero__art) {
+			margin-bottom: 28px;
+		}
+
+		h1 {
+			font-size: 52px;
+		}
+
+		.err-hero__text {
+			font-size: 18px;
+		}
+
+		.err-hero :global(.err-note) {
+			font-size: 16px;
+		}
+
+		.err-hero :global(.err-row) {
+			margin-top: 32px;
+		}
+
+		.err-hero :global(.err-btn) {
+			font-size: 16px;
+		}
+
+		.err-sign {
+			padding: 64px 24px 32px;
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.err-wrap {
+			padding-top: 22px;
+			padding-bottom: 58px;
+		}
+		.err-hero {
+			max-width: 612px;
+		}
+		.err-hero :global(.err-hero__art) {
+			margin-bottom: 26px;
+		}
+		.err-hero__eyebrow {
+			margin: 0 0 7px;
+			font: 700 12px/1.3 var(--font-sans);
+		}
+		h1 {
+			font: 800 47px/1.1 var(--font-sans);
+		}
+		.err-hero__text {
+			margin-top: 11px;
+			font-size: 16px;
+		}
+		.err-hero :global(.err-note) {
+			margin-top: 9px;
+			font-size: 14px;
+		}
+		.err-hero :global(.err-row) {
+			gap: 11px;
+			max-width: 576px;
+			margin-top: 28px;
+		}
+		/* Height = the search pill's desktop size: padding 5 + input 36 + 5 + border. */
+		.err-hero :global(.err-btn) {
+			gap: 5px;
+			height: 48px;
+			padding: 0 18px;
+			font-size: 14px;
+		}
+		.err-hero :global(.err-btn .icon),
+		.err-hero :global(.err-btn__icon) {
+			width: 16px;
+			height: 16px;
+		}
+		.err-hero :global(.err-links) {
+			margin-top: 14px;
+			font-size: 13px;
+		}
+		.err-sign {
+			padding: 58px 22px 29px;
+		}
+		.err-sign__logo {
+			gap: 5px;
+		}
+		.err-sign__logo svg {
+			width: 18px;
+			height: 18px;
+		}
+		.err-sign__word {
+			font: 800 14px/1 var(--font-sans);
+		}
+	}
+</style>

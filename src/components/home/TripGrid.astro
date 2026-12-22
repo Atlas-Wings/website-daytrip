@@ -1,0 +1,186 @@
+---
+import SectionHeading from '../ui/SectionHeading.astro';
+import FilterTab from '../ui/FilterTab.astro';
+import Button from '../ui/Button.astro';
+import TripCard from '../ui/TripCard.astro';
+import { hubLinks, homeHref } from '../../data/navigation';
+import { topTrips } from '../../data/sample/trips';
+
+// Filter tabs are plain links to the hub pages (no client-side filtering).
+const filters = [
+	{ label: 'All', href: homeHref, active: true },
+	{ ...hubLinks.dayTrips, active: false },
+	{ ...hubLinks.activities, active: false },
+	{ ...hubLinks.tours, active: false },
+	{ ...hubLinks.transfers, active: false },
+];
+---
+
+<section class="container section below-fold" aria-labelledby="top-trips">
+	<SectionHeading id="top-trips" title="Top trips from Marrakech" text="Waterfalls, mountains, desert and the ocean, all within a day — or three." />
+	<div class="trips__bar">
+		<nav class="trips__tabs" aria-label="Trip categories">
+			{filters.map((filter) => <FilterTab href={filter.href} active={filter.active}>{filter.label}</FilterTab>)}
+		</nav>
+		<a class="trips__see-all" href={hubLinks.dayTrips.href}>See all</a>
+	</div>
+	<div class="trips__grid">
+		{topTrips.map((trip) => <TripCard trip={trip} />)}
+	</div>
+	<div class="trips__mobile-all">
+		<Button href={hubLinks.dayTrips.href} variant="outline">See all trips</Button>
+	</div>
+</section>
+
+<style>
+	.trips__bar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		margin-bottom: 20px;
+	}
+
+	/* Scrolls sideways on small screens; uses the site scrollbar style. */
+	.trips__tabs {
+		display: flex;
+		gap: 24px;
+		overflow-x: auto;
+		padding: 3px 3px 6px;
+		margin: -3px;
+	}
+
+	.trips__see-all {
+		display: none;
+		font-size: 14px;
+		font-weight: 600;
+		white-space: nowrap;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	.trips__grid {
+		display: grid;
+		grid-template-columns: 1fr;
+		gap: 32px var(--card-gap);
+	}
+
+	.trips__mobile-all {
+		display: flex;
+		justify-content: center;
+		margin-top: 20px;
+	}
+
+	/* Phones: a swipeable strip, two cards per view, edge to edge (the first card lines up with
+	   the page gutter). Card text is scaled down through TripCard's own tokens. */
+	@media (max-width: 639px) {
+		.trips__grid {
+			--card-title-size: 14px;
+			--card-title-leading: 19px;
+			--card-meta-size: 11.5px;
+			--card-price-size: 13px;
+			--card-heart-size: 30px;
+			--card-heart-icon: 15px;
+			--card-inset: 8px;
+			--photo-badge-size: 10px;
+			--photo-badge-leading: 14px;
+			--photo-badge-padding: 2px 6px;
+			--trips-gap: 12px;
+
+			grid-template-columns: none;
+			grid-auto-flow: column;
+			grid-auto-columns: calc((100% - var(--trips-gap)) / 2);
+			gap: var(--trips-gap);
+			margin-inline: calc(-1 * var(--space-gutter));
+			padding: 4px var(--space-gutter) 6px;
+			overflow-x: auto;
+			overscroll-behavior-x: contain;
+			scroll-snap-type: x mandatory;
+			scroll-padding-inline: var(--space-gutter);
+			scrollbar-width: none;
+		}
+
+		.trips__grid::-webkit-scrollbar {
+			display: none;
+		}
+
+		.trips__grid > :global(.trip-card) {
+			scroll-snap-align: start;
+		}
+
+		/* One photo per card here: the strip takes every swipe (a photo swipe inside a swipeable
+		   strip of small cards fights it), so the card's own photo carousel is switched off. */
+		.trips__grid :global(.trip-card__track) {
+			overflow-x: hidden;
+		}
+
+		.trips__grid :global(.trip-card__dots),
+		.trips__grid :global(.trip-card__nav) {
+			display: none;
+		}
+
+		/* The rating's review count does not fit beside the type line on a half-width card. */
+		.trips__grid :global(.trip-card__count) {
+			display: none;
+		}
+
+		.trips__grid :global(.trip-card__body) {
+			gap: 3px;
+			padding-top: 8px;
+		}
+	}
+
+	@media (min-width: 640px) {
+		.trips__grid {
+			grid-template-columns: repeat(2, 1fr);
+		}
+	}
+
+	@media (min-width: 900px) {
+		.trips__see-all {
+			display: inline;
+		}
+
+		.trips__grid {
+			grid-template-columns: repeat(3, 1fr);
+			gap: 32px var(--card-gap);
+		}
+
+		.trips__mobile-all {
+			display: none;
+		}
+	}
+
+	@media (min-width: 1080px) {
+		.trips__grid {
+			grid-template-columns: repeat(4, 1fr);
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.trips__bar {
+			gap: 11px;
+			margin-bottom: 18px;
+		}
+		.trips__tabs {
+			gap: 22px;
+			padding: 3px 3px 5px;
+			margin: -3px;
+		}
+		.trips__see-all {
+			font-size: 13px;
+			font-weight: 600;
+		}
+		.trips__grid {
+			gap: 28px var(--card-gap);
+		}
+		.trips__mobile-all {
+			margin-top: 18px;
+		}
+		.trips__grid {
+			gap: 28px var(--card-gap);
+		}
+	}
+</style>

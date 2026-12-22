@@ -1,0 +1,181 @@
+---
+import CardSwap from '../react/CardSwap.jsx';
+import Icon from '../ui/Icon.astro';
+import AboutHeading from './AboutHeading.astro';
+import { imageReady } from './imageReady';
+import { aboutStory } from '../../data/sample/about';
+
+// Our story: text on one side, React Bits' Card Swap on the other (four 4:5 photos that cycle in
+// 3D from 900px; a static stack on phones and under reduced motion). The licence badge is anchored
+// to the stack's bottom left, over the front card. Below the text on phones.
+const cards = aboutStory.photos.map((p) => ({ ...p, ready: imageReady(p.src) }));
+---
+
+<section class="container section astory" aria-labelledby="about-story">
+	<div class="astory__text">
+		<AboutHeading id="about-story" eyebrow={aboutStory.eyebrow} title={aboutStory.title} />
+		{aboutStory.paragraphs.map((p) => <p class="astory__p">{p}</p>)}
+		<blockquote class="astory__quote"><p>{aboutStory.quote}</p></blockquote>
+	</div>
+
+	<div class="astory__stack">
+		<CardSwap client:visible cards={cards} delay={5000} />
+		<p class="astory__badge">
+			<span class="astory__badge-icon"><Icon name="shield" size={20} /></span>
+			<span>{aboutStory.badge}</span>
+		</p>
+	</div>
+</section>
+
+<style>
+	.astory {
+		display: grid;
+		gap: 40px;
+	}
+
+	.astory__p {
+		max-width: 62ch;
+		font-size: 16px;
+		line-height: 1.7;
+		color: var(--color-text-muted);
+	}
+
+	.astory__p + .astory__p {
+		margin-top: 14px;
+	}
+
+	.astory__quote {
+		max-width: 52ch;
+		margin: 28px 0 0;
+		padding: 4px 0 4px 20px;
+		border-left: 3px solid var(--color-brand-accent);
+	}
+
+	.astory__quote p {
+		font: 600 20px/1.45 var(--font-sans);
+		color: var(--color-ink-green);
+	}
+
+	/* Card Swap box: tall enough for the whole fanned stack. */
+	.astory__stack {
+		position: relative;
+		width: 100%;
+		max-width: 420px;
+		height: 420px;
+		margin-inline: auto;
+	}
+
+	.astory__badge {
+		position: absolute;
+		bottom: 8px;
+		left: 0;
+		z-index: 30;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		max-width: 220px;
+		padding: 10px 14px 10px 10px;
+		border-radius: 12px;
+		background: var(--color-bg);
+		box-shadow: 0 10px 28px rgb(11 61 50 / 0.14);
+		font: 700 13px/1.35 var(--font-sans);
+		color: var(--color-ink-green);
+	}
+
+	.astory__badge-icon {
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: 36px;
+		height: 36px;
+		border-radius: var(--radius-pill);
+		background: var(--color-surface-mint);
+		color: var(--color-brand-primary);
+	}
+
+	@media (min-width: 900px) {
+		.astory {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			align-items: center;
+			gap: 80px;
+		}
+
+		.astory__p {
+			font-size: 17px;
+		}
+
+		.astory__quote p {
+			font-size: 22px;
+		}
+
+		.astory__stack {
+			max-width: none;
+			height: 620px;
+		}
+
+		.astory__badge {
+			bottom: 40px;
+			left: 24px;
+			max-width: 240px;
+			font-size: 14px;
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.astory {
+			gap: 36px;
+		}
+		.astory__p {
+			font-size: 14px;
+			line-height: 1.7;
+		}
+		.astory__p + .astory__p {
+			margin-top: 13px;
+		}
+		.astory__quote {
+			margin: 26px 0 0;
+			padding: 4px 0 4px 18px;
+		}
+		.astory__quote p {
+			font: 600 18px/1.45 var(--font-sans);
+		}
+		.astory__stack {
+			max-width: 378px;
+			height: 378px;
+			margin-inline: auto;
+		}
+		.astory__badge {
+			bottom: 7px;
+			left: 0;
+			gap: 9px;
+			max-width: 198px;
+			padding: 9px 13px 9px 9px;
+			font: 700 12px/1.35 var(--font-sans);
+		}
+		.astory__badge-icon {
+			width: 32px;
+			height: 32px;
+		}
+		.astory {
+			gap: 72px;
+		}
+		.astory__p {
+			font-size: 15px;
+		}
+		.astory__quote p {
+			font-size: 20px;
+		}
+		.astory__stack {
+			max-width: none;
+			height: 558px;
+		}
+		.astory__badge {
+			bottom: 36px;
+			left: 22px;
+			max-width: 216px;
+			font-size: 13px;
+		}
+	}
+</style>

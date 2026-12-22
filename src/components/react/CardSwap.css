@@ -1,0 +1,140 @@
+/* Card Swap (React Bits), DayTrip version: each card sits in slot --i of --n. Slot 0 is the front;
+   later slots step up and to the right and back in depth. The whole stack is centred in its box. */
+.cs {
+	--cs-w: 220px; /* card width; height follows the 4:5 photos */
+	--cs-dx: 28px; /* step right per slot */
+	--cs-dy: 32px; /* step up per slot */
+	--cs-dz: 42px; /* step back per slot */
+	--cs-skew: 4deg;
+	--cs-drop: 480px; /* how far the front card falls before it returns to the back */
+	position: relative;
+	width: 100%;
+	height: 100%;
+	perspective: 900px;
+}
+
+.cs__card {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	z-index: calc(20 - var(--i));
+	width: var(--cs-w);
+	aspect-ratio: 4 / 5;
+	overflow: hidden;
+	border: 1px solid rgb(255 255 255 / 0.6);
+	border-radius: 16px;
+	background: var(--color-surface-deep);
+	box-shadow: 0 18px 40px rgb(11 61 50 / 0.18);
+	transform: translate(-50%, -50%)
+		translate3d(
+			calc((var(--i) - (var(--n) - 1) / 2) * var(--cs-dx)),
+			calc((var(--i) - (var(--n) - 1) / 2) * var(--cs-dy) * -1),
+			calc(var(--i) * var(--cs-dz) * -1)
+		)
+		skewY(var(--cs-skew));
+	transform-style: preserve-3d;
+	backface-visibility: hidden;
+	transition:
+		transform 0.9s cubic-bezier(0.34, 1.4, 0.6, 1),
+		opacity 0.4s ease;
+	will-change: transform;
+}
+
+/* The front card falls away and fades, then (back in the last slot) rises into place behind. */
+.cs__card.is-dropping {
+	opacity: 0;
+	transform: translate(-50%, -50%)
+		translate3d(
+			calc((var(--i) - (var(--n) - 1) / 2) * var(--cs-dx)),
+			calc((var(--i) - (var(--n) - 1) / 2) * var(--cs-dy) * -1 + var(--cs-drop)),
+			calc(var(--i) * var(--cs-dz) * -1)
+		)
+		skewY(var(--cs-skew));
+	transition:
+		transform 0.65s cubic-bezier(0.55, 0, 0.75, 0.4),
+		opacity 0.5s ease 0.15s;
+}
+
+.cs__card img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+/* Placeholder until the owner's photo lands: a soft wash with the file name. */
+.cs__ph {
+	position: relative;
+	display: block;
+	width: 100%;
+	height: 100%;
+	background:
+		radial-gradient(120% 90% at 85% 15%, rgb(127 224 190 / 0.55) 0%, transparent 60%),
+		linear-gradient(160deg, var(--color-surface-mint) 0%, var(--color-surface-lavender) 100%);
+}
+
+.cs__card:nth-child(2) .cs__ph {
+	background: linear-gradient(160deg, #cfeee2 0%, #e9e4f7 100%);
+}
+
+.cs__card:nth-child(3) .cs__ph {
+	background: linear-gradient(160deg, #e7f5f0 0%, #d5ece4 100%);
+}
+
+.cs__card:nth-child(4) .cs__ph {
+	background: linear-gradient(160deg, #f1eefa 0%, #dcefe8 100%);
+}
+
+.cs__ph-label {
+	position: absolute;
+	top: 10px;
+	right: 10px;
+	padding: 3px 8px;
+	border-radius: 9999px;
+	background: rgb(255 255 255 / 0.7);
+	font: 600 11px/1.4 var(--font-sans);
+	color: var(--color-text-muted);
+}
+
+@media (min-width: 900px) {
+	.cs {
+		--cs-w: 300px;
+		--cs-dx: 52px;
+		--cs-dy: 56px;
+		--cs-dz: 78px;
+		--cs-skew: 6deg;
+		--cs-drop: 560px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.cs__card {
+		transition: none;
+	}
+}
+
+/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+   are the desktop sizes; keep them in step when the values above change. */
+@media (min-width: 1024px) {
+	.cs {
+		--cs-w: 198px;
+		--cs-dx: 26px;
+		--cs-dy: 28px;
+		--cs-dz: 38px;
+		--cs-drop: 432px;
+		perspective: 810px;
+	}
+	.cs__ph-label {
+		top: 9px;
+		right: 9px;
+		padding: 3px 7px;
+		font: 600 10px/1.4 var(--font-sans);
+	}
+	.cs {
+		--cs-w: 270px;
+		--cs-dx: 46px;
+		--cs-dy: 50px;
+		--cs-dz: 70px;
+		--cs-drop: 504px;
+	}
+}

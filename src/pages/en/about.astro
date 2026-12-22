@@ -1,0 +1,68 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/trip/Breadcrumbs.astro';
+import AboutHero from '../../components/about/AboutHero.astro';
+import AboutStory from '../../components/about/AboutStory.astro';
+import AboutServices from '../../components/about/AboutServices.astro';
+import AboutValues from '../../components/about/AboutValues.astro';
+import AboutTeam from '../../components/about/AboutTeam.astro';
+import AboutDay from '../../components/about/AboutDay.astro';
+import AboutReviews from '../../components/about/AboutReviews.astro';
+import AboutCta from '../../components/about/AboutCta.astro';
+import PopularLinks from '../../components/home/PopularLinks.astro';
+import type { NavLink } from '../../data/types';
+import { homeHref } from '../../data/navigation';
+import { aboutHref, aboutSeo } from '../../data/sample/about';
+
+const crumbs: NavLink[] = [
+	{ label: 'Home', href: homeHref },
+	{ label: 'About us', href: aboutHref },
+];
+const site = Astro.site ?? new URL('https://daytrip.ma');
+const abs = (path: string) => new URL(path, site).href;
+
+const breadcrumbLd = {
+	'@context': 'https://schema.org',
+	'@type': 'BreadcrumbList',
+	itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.label, item: abs(c.href) })),
+};
+
+const aboutLd = {
+	'@context': 'https://schema.org',
+	'@type': 'AboutPage',
+	name: aboutSeo.title,
+	description: aboutSeo.description,
+	url: abs(aboutHref),
+	inLanguage: 'en',
+	mainEntity: {
+		'@type': 'Organization',
+		name: 'DayTrip',
+		legalName: 'Atlas Wings',
+		url: 'https://daytrip.ma',
+		address: { '@type': 'PostalAddress', addressLocality: 'Marrakech', addressCountry: 'MA' },
+		areaServed: 'Morocco',
+	},
+};
+---
+
+<BaseLayout title={aboutSeo.title} description={aboutSeo.description} lang="en" canonicalPath={aboutHref}>
+	<Fragment slot="head">
+		{[breadcrumbLd, aboutLd].map((block) => <script type="application/ld+json" set:html={JSON.stringify(block)} />)}
+	</Fragment>
+
+	<div class="container">
+		<Breadcrumbs items={crumbs} />
+	</div>
+
+	<AboutHero />
+	<AboutStory />
+	<AboutServices />
+	<AboutValues />
+	<AboutTeam />
+	<AboutDay />
+	<AboutReviews />
+
+	<AboutCta />
+
+	<PopularLinks />
+</BaseLayout>

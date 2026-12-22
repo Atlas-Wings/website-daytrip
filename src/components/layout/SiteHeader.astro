@@ -1,0 +1,550 @@
+---
+import Logo from '../ui/Logo.astro';
+import Icon from '../ui/Icon.astro';
+import Button from '../ui/Button.astro';
+import { mainNav, manageBooking } from '../../data/navigation';
+---
+
+<header class="site-header" data-headroom>
+	<nav class="site-header__nav" aria-label="Main">
+		<Logo />
+		<ul class="site-header__links">
+			{mainNav.map((link) => <li><a href={link.href}>{link.label}</a></li>)}
+		</ul>
+		<div class="site-header__right">
+			<!-- Language switcher comes later; this becomes its button. No currency switcher for now. -->
+			<span class="site-header__locale">
+				<Icon name="globe" size={16} />
+				<span aria-hidden="true">EN</span>
+				<span class="sr-only">Language: English</span>
+			</span>
+			<Button href={manageBooking.href} variant="primary" size="sm" class="site-header__manage">{manageBooking.label}</Button>
+			<!-- Phones and tablets: opens the menu sheet below. Without JS it does nothing; the footer
+			     carries the same links. -->
+			<button type="button" class="site-header__menu" aria-expanded="false" aria-controls="site-menu" data-menu-open>
+				<Icon name="menu" />
+				<span class="sr-only">Menu</span>
+			</button>
+		</div>
+	</nav>
+	<!-- Menu sheet: slides in from the right over the page, 80% wide, full height, over a dim
+	     backdrop. Always in the DOM, parked off screen (transform + visibility), so opening only
+	     animates transform and opacity. The script moves it to <body> and makes the page behind inert. -->
+	<div class="menu-sheet" id="site-menu" role="dialog" aria-modal="true" aria-label="Menu" data-menu>
+		<div class="menu-sheet__backdrop" data-menu-close></div>
+		<div class="menu-sheet__panel">
+			<div class="menu-sheet__top">
+				<Logo />
+				<button type="button" class="menu-sheet__close" data-menu-close>
+					<Icon name="close" />
+					<span class="sr-only">Close menu</span>
+				</button>
+			</div>
+			<ul class="menu-sheet__links">
+				{mainNav.map((link) => <li><a href={link.href}>{link.label}</a></li>)}
+			</ul>
+			<Button href={manageBooking.href} variant="primary" class="menu-sheet__manage">{manageBooking.label}</Button>
+		</div>
+	</div>
+</header>
+
+<style>
+	/* "Headroom": sticky (keeps its place in the flow, so nothing shifts), slides up out of view
+	   when scrolling down and back in when scrolling up. The script only toggles data attributes. */
+	.site-header {
+		position: sticky;
+		top: 0;
+		z-index: 10;
+		background: var(--color-bg);
+		color: var(--color-text);
+		transition:
+			transform var(--header-slide) ease,
+			box-shadow var(--header-slide) ease;
+	}
+
+	.site-header[data-hidden] {
+		transform: translateY(-100%);
+	}
+
+	/* Floating over the page (scrolled and showing): a hairline and soft shadow. None at the top. */
+	.site-header[data-floating]:not([data-hidden]) {
+		box-shadow: var(--shadow-header);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.site-header {
+			transition: none;
+		}
+	}
+
+	/* Aligned with the hero frame below it. */
+	.site-header__nav {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
+		max-width: var(--container-max);
+		height: var(--header-height-sm);
+		margin-inline: auto;
+		padding: 0 calc(var(--hero-inset) + 6px);
+	}
+
+	.site-header__links {
+		display: none;
+		gap: 28px;
+		font-size: 14px;
+		font-weight: 500;
+	}
+
+	.site-header__links a:hover {
+		color: var(--color-action);
+		text-decoration: underline;
+		text-underline-offset: 4px;
+	}
+
+	.site-header__right {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+	}
+
+	.site-header__locale {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		font-size: 13px;
+		font-weight: 600;
+		line-height: 1;
+		height: var(--control-height-sm);
+		padding: 0 12px 0 10px;
+		border-radius: var(--radius-pill);
+		background: var(--color-surface);
+	}
+
+	.site-header__locale :global(.icon) {
+		color: var(--color-action);
+	}
+
+	.site-header :global(.site-header__manage) {
+		display: none;
+	}
+
+	.site-header__menu {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: var(--control-height-sm);
+		height: var(--control-height-sm);
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background: var(--color-surface);
+		color: var(--color-text);
+		cursor: pointer;
+	}
+
+	/* The sheet. Only two things ever animate: the panel's transform and the backdrop's opacity
+	   (250ms; instant with reduced motion). Closed, it stays rendered but off screen and
+	   visibility: hidden, which switches off only after the slide out has finished. */
+	.menu-sheet {
+		position: fixed;
+		inset: 0;
+		z-index: 100;
+		visibility: hidden;
+		pointer-events: none;
+		transition: visibility 0s linear 250ms;
+	}
+
+	.menu-sheet.is-open {
+		visibility: visible;
+		pointer-events: auto;
+		transition-delay: 0s;
+	}
+
+	.menu-sheet__backdrop {
+		position: absolute;
+		inset: 0;
+		background: rgb(10 20 17 / 0.5);
+		opacity: 0;
+		transition: opacity 250ms ease;
+	}
+
+	.menu-sheet__panel {
+		position: absolute;
+		top: 0;
+		right: 0;
+		bottom: 0;
+		display: flex;
+		flex-direction: column;
+		width: 80%;
+		padding: 0 16px 24px;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		background: var(--color-bg);
+		color: var(--color-text);
+		box-shadow: var(--shadow-float);
+		transform: translateX(100%);
+		transition: transform 250ms cubic-bezier(0.32, 0.72, 0, 1);
+	}
+
+	/* Only while the slide runs. */
+	.menu-sheet.is-animating .menu-sheet__panel {
+		will-change: transform;
+	}
+
+	.menu-sheet.is-animating .menu-sheet__backdrop {
+		will-change: opacity;
+	}
+
+	.menu-sheet.is-open .menu-sheet__backdrop {
+		opacity: 1;
+	}
+
+	.menu-sheet.is-open .menu-sheet__panel {
+		transform: translateX(0);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.menu-sheet,
+		.menu-sheet__backdrop,
+		.menu-sheet__panel {
+			transition: none;
+		}
+	}
+
+	@media (min-width: 900px) {
+		.menu-sheet {
+			display: none;
+		}
+	}
+
+	.menu-sheet__top {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		flex: none;
+		height: var(--header-height-sm);
+		margin-bottom: 8px;
+		border-bottom: 1px solid var(--color-border);
+	}
+
+	.menu-sheet__close {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: var(--control-height-sm);
+		height: var(--control-height-sm);
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		/* The Bulk close icon is a filled circle already: no second circle behind it. */
+		background: none;
+		color: var(--color-text);
+		cursor: pointer;
+	}
+
+	.menu-sheet__close :global(.icon) {
+		width: 28px;
+		height: 28px;
+	}
+
+	.menu-sheet__links {
+		margin-bottom: 20px;
+		font-size: 16px;
+		font-weight: 600;
+	}
+
+	.menu-sheet__links a {
+		display: block;
+		padding: 13px 4px;
+		border-bottom: 1px solid var(--color-border);
+	}
+
+	.menu-sheet__links a:hover {
+		color: var(--color-action);
+	}
+
+	.menu-sheet :global(.menu-sheet__manage) {
+		width: 100%;
+	}
+
+	.site-header__menu:focus-visible,
+	.menu-sheet__close:focus-visible,
+	.menu-sheet__links a:focus-visible {
+		outline: 2px solid var(--color-action);
+		outline-offset: 2px;
+	}
+
+	@media (min-width: 900px) {
+		/* Logo | links | actions: equal side columns keep the links centred on the page. */
+		.site-header__nav {
+			display: grid;
+			grid-template-columns: 1fr auto 1fr;
+			height: var(--header-height);
+			padding: 0 calc(var(--hero-inset-lg) + 40px);
+		}
+
+		.site-header__nav > :global(.logo) {
+			justify-self: start;
+		}
+
+		.site-header__right {
+			justify-self: end;
+		}
+
+		.site-header__links {
+			display: flex;
+		}
+
+		.site-header :global(.site-header__manage) {
+			display: inline-flex;
+		}
+
+		.site-header__menu {
+			display: none;
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.site-header__nav {
+			gap: 14px;
+			padding: 0 calc(var(--hero-inset) + 5px);
+		}
+		.site-header__links {
+			gap: 26px;
+			font-size: 13px;
+			font-weight: 500;
+		}
+		.site-header__right {
+			gap: 9px;
+		}
+		.site-header__locale {
+			gap: 5px;
+			font-size: 12px;
+			font-weight: 600;
+			line-height: 1;
+			padding: 0 11px 0 9px;
+		}
+		.site-header__menu {
+			padding: 0;
+		}
+		.menu-sheet__panel {
+			padding: 0 14px 22px;
+		}
+		.menu-sheet__top {
+			margin-bottom: 7px;
+		}
+		.menu-sheet__close {
+			padding: 0;
+		}
+		.menu-sheet__close :global(.icon) {
+			width: 26px;
+			height: 26px;
+		}
+		.menu-sheet__links {
+			margin-bottom: 18px;
+			font-size: 14px;
+			font-weight: 600;
+		}
+		.menu-sheet__links a {
+			padding: 12px 4px;
+		}
+		.menu-sheet :global(.menu-sheet__manage) {
+			width: 100%;
+		}
+		.site-header__nav {
+			height: var(--header-height);
+			padding: 0 calc(var(--hero-inset-lg) + 36px);
+		}
+	}
+</style>
+
+<script>
+	// Headroom header: hide on scroll down, show on scroll up. Passive listener, one update per frame.
+	const header = document.querySelector<HTMLElement>('[data-headroom]');
+
+	if (header) {
+		const THRESHOLD = 8; // px of scroll before a direction counts: trackpad jitter never flips it
+		let lastY = Math.max(0, window.scrollY);
+		let queued = false;
+
+		const show = () => header.removeAttribute('data-hidden');
+		// Never hide while a header menu is open or keyboard focus is inside the header.
+		const pinned = () => header.contains(document.activeElement) || header.querySelector('[data-menu-open][aria-expanded="true"]') !== null;
+
+		const update = () => {
+			queued = false;
+			const y = Math.max(0, window.scrollY); // iOS rubber-band can report negative values
+			header.toggleAttribute('data-floating', y > 0);
+
+			// Near the top it always shows.
+			if (y < header.offsetHeight) {
+				show();
+				lastY = y;
+				return;
+			}
+
+			const delta = y - lastY;
+			if (Math.abs(delta) < THRESHOLD) return; // keep lastY, so slow scrolls add up
+			if (delta > 0 && !pinned()) header.setAttribute('data-hidden', '');
+			else if (delta < 0) show();
+			lastY = y;
+		};
+
+		window.addEventListener(
+			'scroll',
+			() => {
+				if (queued) return;
+				queued = true;
+				requestAnimationFrame(update);
+			},
+			{ passive: true },
+		);
+
+		// Tabbing into a hidden header brings it back.
+		header.addEventListener('focusin', show);
+
+		update();
+	}
+
+	// Menu sheet: modal (the rest of the page is inert), scroll lock without any shift, a focus loop,
+	// Escape / backdrop / close button to close, and focus back on the hamburger.
+	const opener = document.querySelector<HTMLButtonElement>('[data-menu-open]');
+	const sheet = document.querySelector<HTMLElement>('[data-menu]');
+
+	if (opener && sheet) {
+		const SLIDE = 250; // matches the CSS transitions
+		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+		const wide = window.matchMedia('(min-width: 900px)');
+		const root = document.documentElement;
+		const panel = sheet.querySelector<HTMLElement>('.menu-sheet__panel')!;
+		const closeButton = sheet.querySelector<HTMLElement>('.menu-sheet__close')!;
+		let isOpen = false;
+		let inerted: HTMLElement[] = [];
+		let animEnd = 0;
+
+		// Out of the header: its headroom transform would otherwise become the sheet's frame.
+		document.body.append(sheet);
+
+		// Scroll lock with no shift: hiding the overflow removes a classic (desktop) scrollbar, so the
+		// body (and the sticky header inside it) is padded by exactly the width that was freed.
+		// Overlay scrollbars (phones, macOS) free nothing, so nothing is added. Measured once,
+		// before the slide starts.
+		const lock = () => {
+			const before = root.clientWidth;
+			root.style.overflow = 'hidden';
+			const gap = root.clientWidth - before;
+			if (gap > 0) document.body.style.paddingRight = `${gap}px`;
+		};
+		const unlock = () => {
+			root.style.overflow = '';
+			document.body.style.paddingRight = '';
+		};
+
+		// will-change only while the slide runs.
+		const animating = () => {
+			if (reduce.matches) return;
+			sheet.classList.add('is-animating');
+			clearTimeout(animEnd);
+			animEnd = window.setTimeout(() => sheet.classList.remove('is-animating'), SLIDE + 50);
+		};
+
+		const setInert = (on: boolean) => {
+			if (on) {
+				inerted = [...document.body.children].filter((el): el is HTMLElement => el !== sheet && el instanceof HTMLElement && !el.inert);
+				inerted.forEach((el) => (el.inert = true));
+			} else {
+				inerted.forEach((el) => (el.inert = false));
+				inerted = [];
+			}
+		};
+
+		const focusables = () =>
+			[...panel.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')].filter((el) => el.getClientRects().length > 0);
+
+		// Heavy page-wide work (scroll lock and unlock, making the page inert or live again, focus
+		// moves that wake the headroom header) happens after the slide ends, never during it, so the
+		// main thread is free while the compositor slides.
+		// Runs once the panel's transform transition has ended (or after a timeout if it never
+		// reports), plus one idle beat so the last frames of the slide are never held up.
+		let settleTimer = 0;
+		let settleHandler: ((e: TransitionEvent) => void) | null = null;
+		const afterSlide = (fn: () => void) => {
+			clearTimeout(settleTimer);
+			if (settleHandler) panel.removeEventListener('transitionend', settleHandler);
+			if (reduce.matches) return fn();
+			const run = () => {
+				clearTimeout(settleTimer);
+				if (settleHandler) panel.removeEventListener('transitionend', settleHandler);
+				settleHandler = null;
+				settleTimer = window.setTimeout(fn, 60);
+			};
+			settleHandler = (e) => e.target === panel && e.propertyName === 'transform' && run();
+			panel.addEventListener('transitionend', settleHandler);
+			settleTimer = window.setTimeout(run, SLIDE + 100);
+		};
+
+		const open = () => {
+			if (isOpen) return;
+			isOpen = true;
+			opener.setAttribute('aria-expanded', 'true');
+			animating();
+			// Start the slide on the next frame, with no layout read in between. The scroll lock
+			// (a page-wide layout) waits until the slide is done; the overlay already covers the page.
+			requestAnimationFrame(() => {
+				sheet.classList.add('is-open');
+				afterSlide(() => {
+					if (!isOpen) return;
+					lock();
+					setInert(true);
+					closeButton.focus({ preventScroll: true });
+				});
+			});
+		};
+
+		const close = (returnFocus = true) => {
+			if (!isOpen) return;
+			isOpen = false;
+			opener.setAttribute('aria-expanded', 'false');
+			animating();
+			sheet.classList.remove('is-open');
+			afterSlide(() => {
+				if (isOpen) return;
+				setInert(false);
+				if (returnFocus) opener.focus({ preventScroll: true });
+				unlock();
+			});
+		};
+
+		opener.addEventListener('click', open);
+		sheet.querySelectorAll('[data-menu-close]').forEach((el) => el.addEventListener('click', () => close()));
+		// Following a link: let the page change, and don't leave the scroll locked if it doesn't.
+		panel.addEventListener('click', (event) => {
+			if ((event.target as HTMLElement).closest('a')) close(false);
+		});
+		document.addEventListener('keydown', (event) => {
+			if (!isOpen) return;
+			if (event.key === 'Escape') {
+				event.preventDefault();
+				close();
+				return;
+			}
+			// Keep Tab inside the sheet.
+			if (event.key !== 'Tab') return;
+			const items = focusables();
+			const first = items[0];
+			const last = items[items.length - 1];
+			if (event.shiftKey && (document.activeElement === first || !sheet.contains(document.activeElement))) {
+				event.preventDefault();
+				last.focus();
+			} else if (!event.shiftKey && (document.activeElement === last || !sheet.contains(document.activeElement))) {
+				event.preventDefault();
+				first.focus();
+			}
+		});
+		// The hamburger is gone from 900px: close the sheet if the window grows past it.
+		wide.addEventListener('change', () => wide.matches && close(false));
+	}
+</script>

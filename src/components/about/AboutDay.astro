@@ -1,0 +1,185 @@
+---
+import Icon from '../ui/Icon.astro';
+import AboutHeading from './AboutHeading.astro';
+import { aboutDay } from '../../data/sample/about';
+
+// How a day with us works: a timeline from pickup to drop-off. Vertical on phones, one row of
+// steps on a line from 900px.
+---
+
+<section class="container section below-fold aday" aria-labelledby="about-day">
+	<AboutHeading id="about-day" eyebrow={aboutDay.eyebrow} title={aboutDay.title} align="center" />
+	<ol class="aday__steps">
+		{
+			aboutDay.steps.map((step, i) => (
+				<li class="step">
+					<span class="step__dot" aria-hidden="true">
+						<Icon name={step.icon} size={22} />
+					</span>
+					<div class="step__body">
+						<p class="step__num">Step {i + 1}</p>
+						<h3>{step.title}</h3>
+						<p class="step__text">{step.text}</p>
+					</div>
+				</li>
+			))
+		}
+	</ol>
+</section>
+
+<style>
+	.aday__steps {
+		position: relative;
+		display: grid;
+		gap: 28px;
+		margin: 0 auto;
+		padding: 0;
+		max-width: 560px;
+		list-style: none;
+	}
+
+	/* The line through the dots. */
+	.aday__steps::before {
+		content: '';
+		position: absolute;
+		top: 24px;
+		bottom: 24px;
+		left: 23px;
+		border-left: 2px dashed var(--color-brand-accent);
+	}
+
+	.step {
+		position: relative;
+		display: grid;
+		grid-template-columns: 48px minmax(0, 1fr);
+		gap: 16px;
+		align-items: start;
+		align-content: start;
+	}
+
+	.step__dot {
+		display: grid;
+		place-items: center;
+		width: 48px;
+		height: 48px;
+		border-radius: var(--radius-pill);
+		background: var(--color-brand-primary);
+		color: #fff;
+		box-shadow: 0 0 0 6px var(--color-bg);
+	}
+
+	.step__num {
+		margin-bottom: 2px;
+		font: 700 12px/1.3 var(--font-sans);
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--color-brand-primary);
+	}
+
+	.step h3 {
+		margin: 0 0 4px;
+		font: 700 18px/1.3 var(--font-sans);
+		color: var(--color-ink-green);
+	}
+
+	.step__text {
+		font-size: 14px;
+		line-height: 1.55;
+		color: var(--color-text-muted);
+	}
+
+	@media (min-width: 900px) {
+		.aday__steps {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			gap: 32px;
+			max-width: none;
+		}
+
+		.aday__steps::before {
+			top: 31px;
+			bottom: auto;
+			left: 12.5%;
+			right: 12.5%;
+			border-left: 0;
+			border-top: 2px dashed var(--color-brand-accent);
+		}
+
+		.step {
+			grid-template-columns: 1fr;
+			justify-items: center;
+			gap: 20px;
+			text-align: center;
+		}
+
+		.step__dot {
+			width: 64px;
+			height: 64px;
+			box-shadow: 0 0 0 8px var(--color-bg);
+		}
+
+		.step h3 {
+			font-size: 20px;
+		}
+
+		.step__text {
+			font-size: 15px;
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.aday__steps {
+			gap: 26px;
+			max-width: 504px;
+		}
+		.aday__steps::before {
+			top: 22px;
+			bottom: 22px;
+			left: 21px;
+		}
+		.step {
+			grid-template-columns: 44px minmax(0, 1fr);
+			gap: 14px;
+		}
+		.step__dot {
+			width: 44px;
+			height: 44px;
+		}
+		.step__num {
+			font: 700 11px/1.3 var(--font-sans);
+		}
+		.step h3 {
+			font: 700 16px/1.3 var(--font-sans);
+		}
+		.step__text {
+			font-size: 13px;
+			line-height: 1.55;
+		}
+		.aday__steps {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			gap: 28px;
+			max-width: none;
+		}
+		.aday__steps::before {
+			top: 28px;
+			bottom: auto;
+			left: 12.5%;
+			right: 12.5%;
+		}
+		.step {
+			grid-template-columns: 1fr;
+			gap: 18px;
+		}
+		.step__dot {
+			width: 58px;
+			height: 58px;
+		}
+		.step h3 {
+			font-size: 18px;
+		}
+		.step__text {
+			font-size: 14px;
+		}
+	}
+</style>

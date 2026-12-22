@@ -1,0 +1,116 @@
+---
+import Icon from '../ui/Icon.astro';
+import type { TransferRoute } from '../../data/sample/transfers';
+import { formatPrice } from '../../lib/format';
+import { formatDistance, formatDuration, placeName, routeHref } from '../../lib/transfers';
+
+// One route in "Popular routes": the whole card is the link.
+interface Props {
+	route: TransferRoute;
+}
+
+const { route } = Astro.props;
+---
+
+<a class="route" href={routeHref(route)}>
+	<h3 class="route__title">
+		<span>{placeName(route.from)}</span>
+		<span class="route__to"><span class="route__arrow" aria-hidden="true">→</span><span class="sr-only">to</span> {placeName(route.to)}</span>
+	</h3>
+	<ul class="route__meta">
+		<li><Icon name="clock" size={16} /><span class="sr-only">Duration:</span> {formatDuration(route.durationMinutes)}</li>
+		<li><Icon name="car" size={16} /><span class="sr-only">Distance:</span> {formatDistance(route.distanceKm)}</li>
+	</ul>
+	<p class="route__price">From <b>{formatPrice(route.priceFrom)}</b> per vehicle</p>
+</a>
+
+<style>
+	.route {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		height: 100%;
+		padding: 16px 18px;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-card);
+		background: var(--color-bg);
+		transition:
+			box-shadow 0.15s,
+			border-color 0.15s;
+	}
+
+	.route:hover {
+		border-color: transparent;
+		box-shadow: var(--shadow-card);
+	}
+
+	.route__title {
+		display: grid;
+		font: 700 var(--card-title-size) / var(--card-title-leading) var(--font-sans);
+	}
+
+	.route:hover .route__title {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	.route__arrow {
+		color: var(--color-brand-primary);
+	}
+
+	.route__meta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 16px;
+		font-size: var(--card-meta-size);
+		color: var(--color-text-muted);
+	}
+
+	.route__meta li {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+	}
+
+	.route__meta :global(.icon) {
+		color: var(--color-brand-primary);
+	}
+
+	.route__price {
+		margin-top: auto;
+		font-size: 13px;
+		color: var(--color-text-muted);
+	}
+
+	.route__price b {
+		font-size: var(--card-price-size);
+		color: var(--color-text);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.route {
+			transition: none;
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.route {
+			gap: 9px;
+			padding: 14px 16px;
+		}
+		.route__meta {
+			gap: 4px 14px;
+		}
+		.route__meta li {
+			gap: 5px;
+		}
+		.route__price {
+			font-size: 12px;
+		}
+		.route__price b {
+			font-size: var(--card-price-size);
+		}
+	}
+</style>

@@ -1,0 +1,22 @@
+---
+import type { Paragraph } from '../../data/types';
+
+// Renders article paragraphs from plain data (text runs and links), so CMS content never goes in as
+// raw HTML. `label` prefixes the first paragraph with a bold word, e.g. "Tip:".
+interface Props {
+	paragraphs: Paragraph[];
+	label?: string;
+	class?: string;
+}
+
+const { paragraphs, label, class: className } = Astro.props;
+---
+
+{
+	paragraphs.map((paragraph, i) => (
+		<p class={className}>
+			{label && i === 0 && <strong>{label}: </strong>}
+			{paragraph.map((run) => (typeof run === 'string' ? run : <a href={run.href}>{run.text}</a>))}
+		</p>
+	))
+}

@@ -1,0 +1,304 @@
+---
+import { Picture } from 'astro:assets';
+import Icon from '../ui/Icon.astro';
+import AboutHeading from './AboutHeading.astro';
+import { aboutTeam, aboutOperator } from '../../data/sample/about';
+
+// Team: portrait cards (a scroll-snap row below 900px, three across above), then the legal line.
+// TODO(owner): portraits and first names. Until they arrive each card shows a drawn placeholder.
+---
+
+<section class="container section below-fold ateam" aria-labelledby="about-team">
+	<AboutHeading id="about-team" eyebrow={aboutTeam.eyebrow} title={aboutTeam.title} text={aboutTeam.text} />
+	<ul class="ateam__list">
+		{
+			aboutTeam.members.map((m) => (
+				<li class="person">
+					<div class="person__photo">
+						{m.portrait ? (
+							<Picture
+								src={m.portrait.src}
+								width={m.portrait.width}
+								height={m.portrait.height}
+								alt={m.portrait.alt}
+								widths={[320, 480]}
+								sizes="(min-width: 900px) 30vw, 72vw"
+								formats={['avif']}
+								fallbackFormat="webp"
+								loading="lazy"
+							/>
+						) : (
+							<span class="person__placeholder" aria-hidden="true">
+								<Icon name="user" size={36} />
+							</span>
+						)}
+						<span class="person__role-icon" aria-hidden="true">
+							<Icon name={m.icon} size={20} />
+						</span>
+					</div>
+					<div class="person__body">
+						{m.name && <p class="person__name">{m.name}</p>}
+						<h3>{m.title}</h3>
+						<p>{m.text}</p>
+					</div>
+				</li>
+			))
+		}
+	</ul>
+
+	<div class="aop">
+		<h3 class="aop__title">{aboutOperator.title}</h3>
+		<p class="aop__text">{aboutOperator.text}</p>
+		<dl>
+			{
+				aboutOperator.entities.map((e) => (
+					<div>
+						<dt>
+							{e.name} <span>· {e.place}</span>
+						</dt>
+						<dd>
+							{e.role}
+							{e.id && <span class="aop__id">{e.id}</span>}
+						</dd>
+					</div>
+				))
+			}
+		</dl>
+	</div>
+</section>
+
+<style>
+	.ateam__list {
+		display: flex;
+		gap: 12px;
+		margin: 0 calc(-1 * var(--space-gutter));
+		padding: 0 var(--space-gutter) 4px;
+		overflow-x: auto;
+		scroll-snap-type: x mandatory;
+		scroll-padding-inline: var(--space-gutter);
+		scrollbar-width: none;
+		list-style: none;
+	}
+
+	.ateam__list::-webkit-scrollbar {
+		display: none;
+	}
+
+	.person {
+		flex: 0 0 min(72vw, 300px);
+		scroll-snap-align: start;
+	}
+
+	.person__photo {
+		position: relative;
+		overflow: hidden;
+		aspect-ratio: 4 / 5;
+		border-radius: 16px;
+		background: linear-gradient(160deg, var(--color-surface-mint) 0%, var(--color-surface-lavender) 100%);
+	}
+
+	.person__photo :global(picture),
+	.person__photo :global(img) {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.person__placeholder {
+		display: grid;
+		place-items: center;
+		width: 100%;
+		height: 100%;
+		color: rgb(11 61 50 / 0.25);
+	}
+
+	.person__placeholder :global(.icon) {
+		width: 96px;
+		height: 96px;
+	}
+
+	.person__role-icon {
+		position: absolute;
+		left: 16px;
+		bottom: 16px;
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		border-radius: var(--radius-pill);
+		background: var(--color-bg);
+		color: var(--color-brand-primary);
+		box-shadow: 0 6px 16px rgb(11 61 50 / 0.15);
+	}
+
+	.person__body {
+		padding: 16px 4px 0;
+	}
+
+	.person__name {
+		margin-bottom: 2px;
+		font: 700 13px/1.3 var(--font-sans);
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--color-brand-primary);
+	}
+
+	.person h3 {
+		margin: 0 0 4px;
+		font: 700 20px/1.3 var(--font-sans);
+		color: var(--color-ink-green);
+	}
+
+	.person__body > p:last-child {
+		font-size: 14px;
+		line-height: 1.55;
+		color: var(--color-text-muted);
+	}
+
+	/* Legal operator block: the only place the company name appears. */
+	.aop {
+		margin-top: 40px;
+		padding: 24px;
+		border-radius: 16px;
+		background: var(--color-surface);
+		font-size: 14px;
+	}
+
+	.aop__title {
+		margin: 0 0 4px;
+		font: 700 16px/1.3 var(--font-sans);
+	}
+
+	.aop__text {
+		color: var(--color-text-muted);
+	}
+
+	.aop dl {
+		display: grid;
+		gap: 14px;
+		margin: 16px 0 0;
+	}
+
+	.aop dt {
+		font-weight: 700;
+	}
+
+	.aop dt span {
+		font-weight: 400;
+		color: var(--color-text-muted);
+	}
+
+	.aop dd {
+		margin: 2px 0 0;
+		color: var(--color-text-muted);
+	}
+
+	.aop__id {
+		display: block;
+		margin-top: 2px;
+		font-size: 13px;
+	}
+
+	@media (min-width: 600px) {
+		.aop dl {
+			grid-template-columns: 1fr 1fr;
+			gap: 24px;
+		}
+	}
+
+	@media (min-width: 900px) {
+		.ateam__list {
+			display: grid;
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: 24px;
+			margin: 0;
+			padding: 0;
+			overflow: visible;
+		}
+
+		.person__body {
+			padding-top: 20px;
+		}
+
+		.aop {
+			margin-top: 56px;
+			padding: 28px 32px;
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.ateam__list {
+			gap: 11px;
+		}
+		.person {
+			flex: 0 0 min(72vw, 270px);
+		}
+		.person__placeholder :global(.icon) {
+			width: 86px;
+			height: 86px;
+		}
+		.person__role-icon {
+			left: 14px;
+			bottom: 14px;
+			width: 40px;
+			height: 40px;
+		}
+		.person__body {
+			padding: 14px 4px 0;
+		}
+		.person__name {
+			font: 700 12px/1.3 var(--font-sans);
+		}
+		.person h3 {
+			font: 700 18px/1.3 var(--font-sans);
+		}
+		.person__body > p:last-child {
+			font-size: 13px;
+			line-height: 1.55;
+		}
+		.aop {
+			margin-top: 36px;
+			padding: 22px;
+			font-size: 13px;
+		}
+		.aop__title {
+			margin: 0 0 4px;
+			font: 700 14px/1.3 var(--font-sans);
+		}
+		.aop dl {
+			gap: 13px;
+			margin: 14px 0 0;
+		}
+		.aop dt {
+			font-weight: 700;
+		}
+		.aop dt span {
+			font-weight: 400;
+		}
+		.aop dd {
+			margin: 2px 0 0;
+		}
+		.aop__id {
+			margin-top: 2px;
+			font-size: 12px;
+		}
+		.aop dl {
+			gap: 22px;
+		}
+		.ateam__list {
+			gap: 22px;
+			margin: 0;
+			padding: 0;
+		}
+		.person__body {
+			padding-top: 18px;
+		}
+		.aop {
+			margin-top: 50px;
+			padding: 26px 28px;
+		}
+	}
+</style>

@@ -1,0 +1,37 @@
+---
+import TripSection from './TripSection.astro';
+import type { TripDetail } from '../../data/types';
+import { tripPageCopy } from '../../data/sample/trip-details';
+
+interface Props {
+	trip: TripDetail;
+}
+
+const { trip } = Astro.props;
+---
+
+<TripSection id="overview" title={tripPageCopy.headings.overview} class="trip-overview">
+	<div class="prose">{trip.overview.map((paragraph) => <p>{paragraph}</p>)}</div>
+</TripSection>
+
+<style>
+	/* The first section has no line above it. */
+	:global(.trip-overview) {
+		border-top: 0;
+		padding-top: 0;
+	}
+
+	.prose {
+		display: grid;
+		gap: 12px;
+		line-height: 1.6;
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.prose {
+			gap: 11px;
+		}
+	}
+</style>

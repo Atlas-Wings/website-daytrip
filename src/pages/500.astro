@@ -1,0 +1,26 @@
+---
+import ErrorShell from '../components/errors/ErrorShell.astro';
+import ErrorBack from '../components/errors/ErrorBack.astro';
+import { errorContact, serverError } from '../data/sample/errors';
+
+// 500: used once a route renders on demand (Astro serves it when that route throws). The shared
+// error shell, kept light so it can't fail itself: static text, an inline drawing, plain links,
+// no trip data, no remote images, no React. "Try again" is a link to the URL that failed (a plain
+// reload, no script needed).
+const p = serverError;
+const retryHref = Astro.url.pathname + Astro.url.search;
+const c = errorContact;
+---
+
+<ErrorShell title={p.title} description={p.description} art="broken" eyebrow={p.eyebrow} heading={p.heading} text={p.text}>
+	<div class="err-row">
+		<ErrorBack />
+		<a class="err-btn err-btn--primary err-btn--grow" href={retryHref}>{p.retry}</a>
+	</div>
+	<p class="err-links">
+		{p.helpLead}{' '}
+		<a href={c.phone.href}>{c.phone.label}</a><span class="err-links__sep" aria-hidden="true">·</span><a href={c.email.href}
+			>{c.email.label}</a
+		>
+	</p>
+</ErrorShell>

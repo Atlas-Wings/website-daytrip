@@ -1,0 +1,346 @@
+---
+import { Picture } from 'astro:assets';
+import Button from '../ui/Button.astro';
+import Stars from '../ui/Stars.astro';
+import TripSection from './TripSection.astro';
+import type { TripDetail } from '../../data/types';
+import { tripPageCopy } from '../../data/sample/trip-details';
+import { formatNumber } from '../../lib/format';
+
+// Reviews: the score and the five rating bars, travellers' photos, then the reviews.
+// Sample reviews never get review JSON-LD (see TripJsonLd).
+interface Props {
+	trip: TripDetail;
+}
+
+const { trip } = Astro.props;
+const h = tripPageCopy.headings;
+const total = trip.reviews.breakdown.reduce((sum, n) => sum + n, 0);
+const bars = trip.reviews.breakdown.map((count, i) => ({ stars: 5 - i, count, share: total ? count / total : 0 }));
+const month = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+---
+
+<TripSection id="reviews" title={h.reviews} class="trip-reviews">
+	<div class="summary">
+		<div class="summary__score">
+			<p class="summary__big">{trip.rating.toFixed(1)}<span class="sr-only"> out of 5</span></p>
+			<Stars rating={trip.rating} size={20} />
+			<p class="summary__count">{h.basedOn(formatNumber(trip.reviewCount))}</p>
+		</div>
+		<ul class="bars">
+			{
+				bars.map((bar) => (
+					<li class="bars__row">
+						<span class="bars__label">{h.stars(bar.stars)}</span>
+						<span class="bars__track" aria-hidden="true">
+							<span class="bars__fill" style={`--share: ${bar.share}`} />
+						</span>
+						<span class="bars__count">{formatNumber(bar.count)}</span>
+					</li>
+				))
+			}
+		</ul>
+	</div>
+
+	<h3 class="guest-title">{h.guestPhotos}</h3>
+	<ul class="guest-photos">
+		{
+			trip.reviews.guestPhotos.map((photo) => (
+				<li>
+					<Picture src={photo.src} width={photo.width} height={photo.height} alt={photo.alt} widths={[160, 320]} sizes="160px" formats={['avif', 'webp']} loading="lazy" />
+				</li>
+			))
+		}
+	</ul>
+
+	<ul class="reviews">
+		{
+			trip.reviews.items.map((review) => (
+				<li class="review">
+					<article>
+						<header class="review__head">
+							<span class="review__avatar" aria-hidden="true">
+								{review.name.charAt(0)}
+							</span>
+							<div>
+								<p class="review__name">{review.name}</p>
+								<p class="review__meta">
+									{review.country} · <time datetime={review.date}>{month(review.date)}</time>
+								</p>
+							</div>
+						</header>
+						<p class="review__rating">
+							<Stars rating={review.rating} size={14} />
+							<span class="sr-only">Rated {review.rating} out of 5</span>
+						</p>
+						{review.title && <h3 class="review__title">{review.title}</h3>}
+						<p class="review__text">{review.text}</p>
+						{review.photo && (
+							<Picture class="review__photo" src={review.photo.src} width={review.photo.width} height={review.photo.height} alt={review.photo.alt} widths={[200, 400]} sizes="120px" formats={['avif', 'webp']} loading="lazy" />
+						)}
+					</article>
+				</li>
+			))
+		}
+	</ul>
+
+	<!-- TODO(reviews): load the next page of reviews once they come from the booking system. -->
+	<div class="reviews__more">
+		<Button variant="outline">{h.moreReviews}</Button>
+	</div>
+</TripSection>
+
+<style>
+	.summary {
+		display: grid;
+		gap: 24px;
+		align-items: center;
+	}
+
+	.summary__score {
+		display: grid;
+		justify-items: start;
+		gap: 4px;
+	}
+
+	.summary__big {
+		font: 800 48px/1 var(--font-sans);
+		letter-spacing: -0.03em;
+	}
+
+	.summary__count {
+		color: var(--color-text-muted);
+		font-size: 14px;
+	}
+
+	.bars {
+		display: grid;
+		gap: 6px;
+	}
+
+	.bars__row {
+		display: grid;
+		grid-template-columns: 56px minmax(0, 1fr) 48px;
+		align-items: center;
+		gap: 12px;
+		font-size: 14px;
+	}
+
+	.bars__track {
+		height: 8px;
+		border-radius: var(--radius-pill);
+		background: var(--color-surface);
+		overflow: hidden;
+	}
+
+	.bars__fill {
+		display: block;
+		width: calc(var(--share) * 100%);
+		height: 100%;
+		border-radius: inherit;
+		background: var(--color-brand-primary);
+	}
+
+	.bars__count {
+		color: var(--color-text-muted);
+		text-align: right;
+	}
+
+	.guest-title {
+		margin: 32px 0 12px;
+		font-size: 16px;
+		font-weight: 700;
+	}
+
+	.guest-photos {
+		display: flex;
+		gap: 8px;
+		overflow-x: auto;
+		padding-bottom: 4px;
+	}
+
+	.guest-photos li {
+		flex: 0 0 auto;
+		width: 112px;
+		aspect-ratio: 1;
+		border-radius: var(--radius-card);
+		overflow: hidden;
+	}
+
+	.guest-photos :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.reviews {
+		display: grid;
+		margin-top: 16px;
+	}
+
+	.review {
+		padding-block: 20px;
+	}
+
+	/* Lines only between reviews: none under the last one, so the button below sits clear. */
+	.review + .review {
+		border-top: 1px solid var(--color-border);
+	}
+
+	.review__head {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+	}
+
+	.review__avatar {
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		border-radius: 50%;
+		background: var(--color-surface-mint);
+		color: var(--color-ink-green);
+		font-weight: 700;
+	}
+
+	.review__name {
+		font-weight: 700;
+	}
+
+	.review__meta {
+		color: var(--color-text-muted);
+		font-size: 13px;
+	}
+
+	.review__rating {
+		margin-top: 10px;
+	}
+
+	.review__title {
+		margin-top: 6px;
+		font-size: 16px;
+		font-weight: 700;
+	}
+
+	.review__text {
+		margin-top: 6px;
+		line-height: 1.6;
+	}
+
+	.review :global(.review__photo) {
+		width: 120px;
+		height: 120px;
+		margin-top: 12px;
+		border-radius: var(--radius-card);
+		object-fit: cover;
+	}
+
+	.reviews__more {
+		margin-top: 8px;
+	}
+
+	@media (min-width: 600px) {
+		.summary {
+			grid-template-columns: 180px minmax(0, 1fr);
+			gap: 40px;
+		}
+
+		.guest-photos li {
+			width: 136px;
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.summary {
+			gap: 22px;
+		}
+		.summary__score {
+			gap: 4px;
+		}
+		.summary__big {
+			font: 800 43px/1 var(--font-sans);
+		}
+		.summary__count {
+			font-size: 13px;
+		}
+		.bars {
+			gap: 5px;
+		}
+		.bars__row {
+			grid-template-columns: 50px minmax(0, 1fr) 44px;
+			gap: 11px;
+			font-size: 13px;
+		}
+		.bars__track {
+			height: 7px;
+		}
+		.bars__fill {
+			height: 100%;
+		}
+		.guest-title {
+			margin: 28px 0 11px;
+			font-size: 14px;
+			font-weight: 700;
+		}
+		.guest-photos {
+			gap: 7px;
+		}
+		.guest-photos li {
+			width: 100px;
+		}
+		.guest-photos :global(img) {
+			width: 100%;
+			height: 100%;
+		}
+		.reviews {
+			margin-top: 14px;
+		}
+		.review {
+			padding-block: 18px;
+		}
+		.review__head {
+			gap: 11px;
+		}
+		.review__avatar {
+			width: 36px;
+			height: 36px;
+			font-weight: 700;
+		}
+		.review__name {
+			font-weight: 700;
+		}
+		.review__meta {
+			font-size: 12px;
+		}
+		.review__rating {
+			margin-top: 9px;
+		}
+		.review__title {
+			margin-top: 5px;
+			font-size: 14px;
+			font-weight: 700;
+		}
+		.review__text {
+			margin-top: 5px;
+			line-height: 1.6;
+		}
+		.review :global(.review__photo) {
+			width: 108px;
+			height: 108px;
+			margin-top: 11px;
+		}
+		.reviews__more {
+			margin-top: 7px;
+		}
+		.summary {
+			grid-template-columns: 162px minmax(0, 1fr);
+			gap: 36px;
+		}
+		.guest-photos li {
+			width: 122px;
+		}
+	}
+</style>

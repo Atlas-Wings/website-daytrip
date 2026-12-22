@@ -1,0 +1,293 @@
+---
+import Icon from '../ui/Icon.astro';
+import Button from '../ui/Button.astro';
+import { transferPlaces, transferRoutes, transferVehicles, transfersHub } from '../../data/sample/transfers';
+import { maxSeats, transfersHref } from '../../lib/transfers';
+
+// From / To / Passengers, then "See price" opens the route page (/en/transfers/<slug>). The To list
+// only enables destinations served from the chosen pick-up point, and a line under the form shows the
+// price for the vehicle that fits the group. Without JS the form simply reloads this page.
+const copy = transfersHub.finder;
+const usedFrom = new Set(transferRoutes.map((r) => r.from));
+const usedTo = new Set(transferRoutes.map((r) => r.to));
+const fromPlaces = transferPlaces.filter((p) => usedFrom.has(p.id));
+const toPlaces = transferPlaces.filter((p) => usedTo.has(p.id));
+const data = JSON.stringify({
+	base: transfersHref,
+	routes: transferRoutes.map(({ slug, from, to, durationMinutes, vehicles }) => ({ slug, from, to, durationMinutes, vehicles })),
+	vehicles: transferVehicles.map(({ id, name, seats }) => ({ id, name, seats })),
+});
+const passengers = Array.from({ length: maxSeats }, (_, i) => i + 1);
+---
+
+<form class="finder" action={transfersHref} method="get" aria-label={copy.heading} data-finder={data}>
+	<div class="finder__fields">
+		<label class="finder__field">
+			<span class="finder__label">{copy.from}</span>
+			<span class="finder__control">
+				<Icon name="pin" size={18} class="finder__ic" />
+				<select name="from" required data-from>
+					<option value="" disabled selected>{copy.placeholderFrom}</option>
+					{fromPlaces.map((p) => <option value={p.id}>{p.name}</option>)}
+				</select>
+				<Icon name="down" size={16} class="finder__caret" />
+			</span>
+		</label>
+		<label class="finder__field">
+			<span class="finder__label">{copy.to}</span>
+			<span class="finder__control">
+				<Icon name="pin" size={18} class="finder__ic" />
+				<select name="to" required data-to>
+					<option value="" disabled selected>{copy.placeholderTo}</option>
+					{toPlaces.map((p) => <option value={p.id}>{p.name}</option>)}
+				</select>
+				<Icon name="down" size={16} class="finder__caret" />
+			</span>
+		</label>
+		<label class="finder__field finder__field--pax">
+			<span class="finder__label">{copy.passengers}</span>
+			<span class="finder__control">
+				<Icon name="user" size={18} class="finder__ic" />
+				<select name="passengers" data-pax>
+					{passengers.map((n) => <option value={n} selected={n === 2}>{n}</option>)}
+				</select>
+				<Icon name="down" size={16} class="finder__caret" />
+			</span>
+		</label>
+		<Button type="submit" class="finder__btn">{copy.button}</Button>
+	</div>
+	<p class="finder__hint" aria-live="polite" data-hint></p>
+</form>
+
+<script>
+	import { formatPrice } from '../../lib/format';
+
+	interface FinderData {
+		base: string;
+		routes: { slug: string; from: string; to: string; durationMinutes: number; vehicles: { vehicle: string; price: number }[] }[];
+		vehicles: { id: string; name: string; seats: number }[];
+	}
+
+	const duration = (minutes: number) => {
+		const h = Math.floor(minutes / 60);
+		const m = minutes % 60;
+		return h ? (m ? `${h} h ${m} min` : `${h} h`) : `${m} min`;
+	};
+
+	for (const form of document.querySelectorAll<HTMLFormElement>('[data-finder]')) {
+		const data: FinderData = JSON.parse(form.dataset.finder!);
+		const from = form.querySelector<HTMLSelectElement>('[data-from]')!;
+		const to = form.querySelector<HTMLSelectElement>('[data-to]')!;
+		const pax = form.querySelector<HTMLSelectElement>('[data-pax]')!;
+		const hint = form.querySelector<HTMLElement>('[data-hint]')!;
+		const seats = new Map(data.vehicles.map((v) => [v.id, v]));
+
+		const current = () => data.routes.find((r) => r.from === from.value && r.to === to.value);
+
+		// Only destinations served from the chosen pick-up point stay selectable.
+		const filterTo = () => {
+			const served = new Set(data.routes.filter((r) => r.from === from.value).map((r) => r.to));
+			for (const option of to.options) {
+				if (option.value) option.disabled = !!from.value && !served.has(option.value);
+			}
+			if (to.selectedOptions[0]?.disabled && to.value) to.value = '';
+		};
+
+		const update = () => {
+			const route = current();
+			if (!route) {
+				hint.textContent = '';
+				return;
+			}
+			// Smallest vehicle on this route that seats the whole group.
+			const n = Number(pax.value);
+			const fit = route.vehicles
+				.map((v) => ({ ...v, info: seats.get(v.vehicle) }))
+				.filter((v) => v.info && v.info.seats >= n)
+				.sort((a, b) => a.price - b.price)[0];
+			hint.textContent = fit
+				? `${formatPrice(fit.price)} per vehicle · ${fit.info!.name} for ${n} · about ${duration(route.durationMinutes)}`
+				: `About ${duration(route.durationMinutes)} · ask us for a group of ${n}`;
+		};
+
+		from.addEventListener('change', () => {
+			filterTo();
+			update();
+		});
+		to.addEventListener('change', update);
+		pax.addEventListener('change', update);
+		filterTo();
+		update();
+
+		form.addEventListener('submit', (event) => {
+			const route = current();
+			if (!route) return; // browser validation or the no-JS reload
+			event.preventDefault();
+			window.location.href = `${data.base}/${route.slug}?passengers=${encodeURIComponent(pax.value)}`;
+		});
+	}
+</script>
+
+<style>
+	/* Mint panel; on phones the fields stack, passengers and the button share the last row. */
+	.finder {
+		margin-top: 20px;
+		padding: 16px;
+		border-radius: 16px;
+		background: var(--color-surface-mint);
+	}
+
+	.finder__fields {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 12px;
+		align-items: end;
+	}
+
+	.finder__field {
+		grid-column: 1 / -1;
+		display: grid;
+		gap: 6px;
+		min-width: 0;
+	}
+
+	.finder__field--pax {
+		grid-column: auto;
+	}
+
+	.finder__label {
+		font-size: 13px;
+		font-weight: 600;
+	}
+
+	.finder__control {
+		position: relative;
+		display: flex;
+		align-items: center;
+	}
+
+	.finder :global(.finder__ic),
+	.finder :global(.finder__caret) {
+		position: absolute;
+		pointer-events: none;
+		color: var(--color-brand-primary);
+	}
+
+	.finder :global(.finder__ic) {
+		left: 12px;
+	}
+
+	.finder :global(.finder__caret) {
+		right: 12px;
+		color: var(--color-text-muted);
+	}
+
+	select {
+		width: 100%;
+		min-width: 0;
+		height: var(--control-height);
+		padding: 0 36px 0 40px;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-card);
+		background: var(--color-bg);
+		/* 16px: iOS does not zoom on focus. */
+		font-size: 16px;
+		font-weight: 500;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		appearance: none;
+		cursor: pointer;
+	}
+
+	select:hover {
+		border-color: var(--color-icon-muted);
+	}
+
+	select:focus-visible {
+		outline: 2px solid var(--color-action);
+		outline-offset: 0;
+		border-color: var(--color-action);
+	}
+
+	.finder :global(.finder__btn) {
+		height: var(--control-height);
+		padding-block: 0;
+	}
+
+	.finder__hint {
+		margin-top: 10px;
+		font-size: 14px;
+		color: var(--color-text-muted);
+	}
+
+	.finder__hint:empty {
+		display: none;
+	}
+
+	@media (min-width: 768px) {
+		.finder {
+			padding: 20px 24px;
+		}
+
+		.finder__fields {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 150px auto;
+		}
+
+		.finder__field {
+			grid-column: auto;
+		}
+
+		.finder :global(.finder__btn) {
+			padding-inline: 28px;
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.finder {
+			margin-top: 18px;
+			padding: 14px;
+		}
+		.finder__fields {
+			gap: 11px;
+		}
+		.finder__field {
+			gap: 5px;
+		}
+		.finder__label {
+			font-size: 12px;
+			font-weight: 600;
+		}
+		.finder :global(.finder__ic) {
+			left: 11px;
+		}
+		.finder :global(.finder__caret) {
+			right: 11px;
+		}
+		select {
+			padding: 0 32px 0 36px;
+			font-size: 14px;
+			font-weight: 500;
+		}
+		.finder :global(.finder__btn) {
+			padding-block: 0;
+		}
+		.finder__hint {
+			margin-top: 9px;
+			font-size: 13px;
+		}
+		.finder {
+			padding: 18px 22px;
+		}
+		.finder__fields {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 135px auto;
+		}
+		.finder__field {
+			grid-column: auto;
+		}
+		.finder :global(.finder__btn) {
+			padding-inline: 26px;
+		}
+	}
+</style>

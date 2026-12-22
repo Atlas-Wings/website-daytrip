@@ -1,0 +1,215 @@
+---
+import Icon from '../ui/Icon.astro';
+import AboutHeading from './AboutHeading.astro';
+import AboutImage from './AboutImage.astro';
+import { aboutServices } from '../../data/sample/about';
+
+// What we do: tall 3:4 photo cards, one per hub. A scroll-snap row below 900px, 2 × 2 to 1099px, four across from 1100px.
+// The text block has a fixed layout pinned to the bottom (one-line title, a 3-line text slot, the
+// link), so titles and texts line up across cards whatever the text length.
+---
+
+<section class="container section below-fold aserv" aria-labelledby="about-services">
+	<AboutHeading id="about-services" eyebrow={aboutServices.eyebrow} title={aboutServices.title} text={aboutServices.text} />
+	<ul class="aserv__list">
+		{
+			aboutServices.items.map((item) => (
+				<li>
+					<a class="svc" href={item.href}>
+						<AboutImage class="svc__img" photo={item.photo} tone="dark" />
+						<span class="svc__body">
+							<span class="svc__title">{item.label}</span>
+							<span class="svc__text">{item.text}</span>
+							<span class="svc__more">
+								Explore
+								<Icon name="right" size={16} />
+							</span>
+						</span>
+					</a>
+				</li>
+			))
+		}
+	</ul>
+</section>
+
+<style>
+	/* Phones and tablets: a row that scrolls sideways, bleeding to the screen edges. */
+	.aserv__list {
+		display: flex;
+		gap: 12px;
+		margin: 0 calc(-1 * var(--space-gutter));
+		padding: 0 var(--space-gutter) 4px;
+		overflow-x: auto;
+		scroll-snap-type: x mandatory;
+		scroll-padding-inline: var(--space-gutter);
+		scrollbar-width: none;
+		list-style: none;
+	}
+
+	.aserv__list::-webkit-scrollbar {
+		display: none;
+	}
+
+	.aserv__list li {
+		flex: 0 0 min(72vw, 300px);
+		scroll-snap-align: start;
+	}
+
+	.svc {
+		position: relative;
+		display: flex;
+		align-items: flex-end;
+		height: 100%;
+		aspect-ratio: 3 / 4;
+		overflow: hidden;
+		border-radius: 16px;
+		color: #fff;
+		background: var(--color-surface-deep);
+		isolation: isolate;
+	}
+
+	.svc :global(.svc__img) {
+		position: absolute;
+		inset: 0;
+		z-index: -2;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform 0.5s ease;
+	}
+
+	.svc::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		background: linear-gradient(180deg, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0.82) 100%);
+	}
+
+	.svc:hover :global(.svc__img) {
+		transform: scale(1.05);
+	}
+
+	/* Fixed layout from the bottom: every row has a set height. */
+	.svc__body {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		width: 100%;
+		padding: 20px;
+	}
+
+	.svc__title {
+		overflow: hidden;
+		font: 800 22px/1.2 var(--font-sans);
+		letter-spacing: -0.01em;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+
+	/* Always three lines tall; longer text is clamped (the copy is written to fit). */
+	.svc__text {
+		display: -webkit-box;
+		height: calc(3 * 1.5em);
+		overflow: hidden;
+		font-size: 14px;
+		line-height: 1.5;
+		color: rgb(255 255 255 / 0.88);
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
+	}
+
+	.svc__more {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		margin-top: 8px;
+		font: 700 14px/1.3 var(--font-sans);
+		color: var(--color-brand-accent);
+	}
+
+	.svc:hover .svc__more,
+	.svc:focus-visible .svc__more {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	@media (min-width: 900px) {
+		.aserv__list {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 20px;
+			margin: 0;
+			padding: 0;
+			overflow: visible;
+		}
+
+		.svc__body {
+			padding: 24px;
+		}
+
+		.svc__title {
+			font-size: 24px;
+		}
+	}
+
+	/* Four across only when each card is wide enough for its three-line text slot; 2 × 2 with
+	   wider photos before that. */
+	@media (min-width: 900px) and (max-width: 1099px) {
+		.svc {
+			aspect-ratio: 4 / 3;
+		}
+	}
+
+	@media (min-width: 1100px) {
+		.aserv__list {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.svc:hover :global(.svc__img) {
+			transform: none;
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.aserv__list {
+			gap: 11px;
+		}
+		.aserv__list li {
+			flex: 0 0 min(72vw, 270px);
+		}
+		.svc__body {
+			flex-direction: column;
+			gap: 5px;
+			padding: 18px;
+		}
+		.svc__title {
+			font: 800 20px/1.2 var(--font-sans);
+		}
+		.svc__text {
+			font-size: 13px;
+			line-height: 1.5;
+		}
+		.svc__more {
+			gap: 5px;
+			margin-top: 7px;
+			font: 700 13px/1.3 var(--font-sans);
+		}
+		.aserv__list {
+			gap: 18px;
+			margin: 0;
+			padding: 0;
+		}
+		.svc__body {
+			padding: 22px;
+		}
+		.svc__title {
+			font-size: 22px;
+		}
+	}
+</style>

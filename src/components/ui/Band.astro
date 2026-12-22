@@ -1,0 +1,208 @@
+---
+/**
+ * Full-bleed pastel band: square corners, edge to edge like the hero, content aligned to the page
+ * container. A large illustration sits on one side and the slotted content on the other; on phones
+ * the illustration stacks above the content, kept small. Used by the deposit band and the airport
+ * transfer section; the page alternates the art side between them.
+ */
+interface Props {
+	/** File name in src/assets/illustrations/, without ".svg". Missing file: the slot stays empty. */
+	art: string;
+	artSide?: 'left' | 'right';
+	/** Cap the text + art at --content-narrow (1024px), centred; the background stays full width. */
+	narrow?: boolean;
+	/** 'large': 480px wide on desktop, up to 320px on phones; the band grows taller to fit. */
+	artSize?: 'default' | 'large';
+	tone?: 'lavender' | 'mint';
+	/** id of the band's heading, for the section's accessible name. */
+	labelledby?: string;
+	class?: string;
+}
+
+const { art, artSide = 'right', artSize = 'default', tone = 'lavender', labelledby, narrow = false, class: className } = Astro.props;
+const [artWidth, artHeight] = artSize === 'large' ? [480, 360] : [352, 264];
+
+const illustrations = import.meta.glob<string>('/src/assets/illustrations/*.svg', {
+	eager: true,
+	query: '?url',
+	import: 'default',
+});
+const artUrl = illustrations[`/src/assets/illustrations/${art}.svg`];
+---
+
+<section class:list={['band', `band--${tone}`, `band--art-${artSide}`, `band--art-${artSize}`, narrow && 'band--narrow', 'below-fold', className]} aria-labelledby={labelledby}>
+	<div class="container band__inner">
+		<div class="band__art" aria-hidden="true">
+			{artUrl && <img src={artUrl} alt="" width={artWidth} height={artHeight} loading="lazy" decoding="async" />}
+		</div>
+		<div class="band__text">
+			<slot />
+		</div>
+	</div>
+</section>
+
+<style>
+	.band {
+		margin-top: var(--space-section);
+		/* Phones: a shorter band, now that art and text share one row. */
+		padding: calc(var(--promo-pad-y) * 0.7) 0;
+		color: var(--color-text);
+	}
+
+	.band--lavender {
+		background: var(--color-surface-lavender);
+	}
+
+	.band--mint {
+		background: var(--color-surface-mint);
+	}
+
+	/* Phones: one row like desktop, scaled down. The illustration takes about 40% of the row. */
+	.band__inner {
+		display: grid;
+		grid-template-columns: minmax(0, 0.4fr) minmax(0, 0.6fr);
+		align-items: center;
+		gap: 16px;
+	}
+
+	/* An empty slot keeps its size until the file lands, so nothing shifts when it does. */
+	/* Narrow: the container keeps its gutters, its content box is capped. */
+	.band--narrow .band__inner {
+		max-width: calc(var(--content-narrow) + 2 * var(--space-gutter));
+	}
+
+	/* Art on the right: text first in the row. */
+	.band--art-right .band__inner {
+		grid-template-columns: minmax(0, 0.6fr) minmax(0, 0.4fr);
+	}
+
+	.band--art-right .band__art {
+		order: 2;
+	}
+
+	.band__art {
+		width: 100%;
+		max-width: var(--promo-art-max-sm);
+		aspect-ratio: var(--promo-art-ratio);
+	}
+
+	/* The line art uses currentColor. Inside an <img> that resolves to black, which sits on the
+	   text colour (#141b19) closely enough at this size. */
+	.band--art-large .band__art {
+		max-width: var(--promo-art-max-large-sm);
+	}
+
+	.band__art img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+	}
+
+	.band__text {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 10px;
+		min-width: 0;
+		font-size: 13px;
+		line-height: 1.45;
+	}
+
+	/* Phones: the band's button is the compact size. */
+	.band__text :global(.btn) {
+		padding: 10px 14px;
+		font-size: 13px;
+	}
+
+	/* Shared heading style for every band. */
+	.band__text :global(h2) {
+		font: 700 17px/1.25 var(--font-sans);
+		letter-spacing: -0.02em;
+	}
+
+	@media (min-width: 900px) {
+		.band {
+			display: flex;
+			align-items: center;
+			min-height: var(--promo-min-height);
+			margin-top: var(--space-section-lg);
+			padding: var(--promo-pad-y-lg) 0;
+		}
+
+		.band__inner,
+		.band--art-right .band__inner {
+			grid-template-columns: 1fr 1fr;
+			gap: 64px;
+		}
+
+		.band__text {
+			gap: 16px;
+			font-size: inherit;
+			line-height: inherit;
+		}
+
+		.band__text :global(.btn) {
+			padding: 14px 22px;
+			font-size: 15px;
+		}
+
+		.band__art {
+			max-width: var(--promo-art-max);
+			justify-self: center;
+		}
+
+		.band--art-large .band__art {
+			max-width: var(--promo-art-max-large);
+		}
+
+		.band--narrow .band__inner {
+			max-width: calc(var(--content-narrow) + 2 * var(--space-gutter-lg));
+		}
+
+		.band__text :global(h2) {
+			font-size: 30px;
+			line-height: 1.2;
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.band__inner {
+			gap: 14px;
+		}
+		.band__text {
+			gap: 9px;
+			font-size: 12px;
+			line-height: 1.45;
+		}
+		.band__text :global(.btn) {
+			padding: 9px 13px;
+			font-size: 12px;
+		}
+		.band__text :global(h2) {
+			font: 700 15px/1.25 var(--font-sans);
+		}
+		.band {
+			padding: var(--promo-pad-y-lg) 0;
+		}
+		.band__inner,
+		.band--art-right .band__inner {
+			gap: 58px;
+		}
+		.band__text {
+			gap: 14px;
+			font-size: inherit;
+			line-height: inherit;
+		}
+		.band__text :global(.btn) {
+			padding: 13px 20px;
+			font-size: 14px;
+		}
+		.band__text :global(h2) {
+			font-size: 27px;
+			line-height: 1.2;
+		}
+	}
+</style>

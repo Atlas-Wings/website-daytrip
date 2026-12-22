@@ -1,0 +1,37 @@
+---
+import type { Hub, NavLink, Trip } from '../../data/types';
+
+// Structured data for a category hub: the breadcrumb trail, the list of trips (URLs in the
+// "Recommended" order) and the FAQ.
+interface Props {
+	hub: Hub;
+	crumbs: NavLink[];
+	trips: Trip[];
+}
+
+const { hub, crumbs, trips } = Astro.props;
+const site = Astro.site ?? new URL('https://daytrip.ma');
+const abs = (path: string) => new URL(path, site).href;
+
+const breadcrumbs = {
+	'@context': 'https://schema.org',
+	'@type': 'BreadcrumbList',
+	itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.label, item: abs(c.href) })),
+};
+
+const list = {
+	'@context': 'https://schema.org',
+	'@type': 'ItemList',
+	name: hub.title,
+	numberOfItems: trips.length,
+	itemListElement: trips.map((t, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(t.href), name: t.title })),
+};
+
+const faq = {
+	'@context': 'https://schema.org',
+	'@type': 'FAQPage',
+	mainEntity: hub.faq.map((f) => ({ '@type': 'Question', name: f.question, acceptedAnswer: { '@type': 'Answer', text: f.answer } })),
+};
+---
+
+{[breadcrumbs, list, faq].map((block) => <script type="application/ld+json" set:html={JSON.stringify(block)} />)}

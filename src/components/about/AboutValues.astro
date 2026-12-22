@@ -1,0 +1,604 @@
+---
+import Icon from '../ui/Icon.astro';
+import AboutHeading from './AboutHeading.astro';
+import AboutImage from './AboutImage.astro';
+import { aboutValues as v } from '../../data/sample/about';
+
+// Why travellers choose us: a bento grid on a full-bleed soft green band. One large photo tile
+// (met at arrivals) and four tiles, each topped by a small UI vignette. The vignettes illustrate
+// the point (made-up time and card digits), so they are hidden from screen readers.
+// Phones: one column. 600–1099px: the photo tile across, the four tiles 2 × 2. From 1100px: the
+// photo tile takes two columns and two rows on the left, the four tiles 2 × 2 on the right.
+---
+
+<section class="avalues below-fold" aria-labelledby="about-values">
+	<div class="container">
+		<AboutHeading id="about-values" eyebrow={v.eyebrow} title={v.title} text={v.text} align="center" />
+		<ul class="bento">
+			<li class="bento__lead">
+				<AboutImage class="bento__photo" photo={v.lead.photo} tone="dark" />
+				<div class="bento__lead-text">
+					<h3>{v.lead.title}</h3>
+					<p>{v.lead.text}</p>
+				</div>
+			</li>
+
+			<li class="tile">
+				<div class="tile__stage" aria-hidden="true">
+					<div class="vg vg--flight">
+						<p class="vg__status"><span class="vg__live"></span>{v.flight.vignette.status}</p>
+						<p class="vg__big">{v.flight.vignette.landed}</p>
+						<span class="vg__bar"><span></span></span>
+						<span class="vg__pill"><Icon name="check" size={14} />{v.flight.vignette.driver}</span>
+					</div>
+				</div>
+				<h3>{v.flight.title}</h3>
+				<p>{v.flight.text}</p>
+			</li>
+
+			<li class="tile">
+				<div class="tile__stage" aria-hidden="true">
+					<div class="vg vg--pay">
+						<span class="vg__card">
+							<span class="vg__chip"></span>
+							<span class="vg__digits">{v.payment.vignette.card}</span>
+						</span>
+						<span class="vg__lock">
+							<!-- Lock in the Iconsax Bulk style (light body, solid shackle and keyhole). -->
+							<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+								<path opacity="0.4" d="M17 10H7c-2.2 0-3 .8-3 3v5c0 2.2.8 3 3 3h10c2.2 0 3-.8 3-3v-5c0-2.2-.8-3-3-3Z"></path>
+								<path d="M7.75 10V8a4.25 4.25 0 0 1 8.5 0v2h-1.5V8a2.75 2.75 0 0 0-5.5 0v2h-1.5ZM12 13.6a1.5 1.5 0 0 0-.75 2.8v1.1a.75.75 0 0 0 1.5 0v-1.1A1.5 1.5 0 0 0 12 13.6Z"></path>
+							</svg>
+							{v.payment.vignette.secure}
+						</span>
+					</div>
+				</div>
+				<h3>{v.payment.title}</h3>
+				<p>{v.payment.text}</p>
+			</li>
+
+			<li class="tile">
+				<div class="tile__stage" aria-hidden="true">
+					<div class="vg vg--car">
+						<span class="vg__car-icon"><Icon name="car" size={24} /></span>
+						<span class="vg__specs">
+							{v.vehicle.vignette.map((spec) => <span class="vg__spec">{spec}</span>)}
+						</span>
+					</div>
+				</div>
+				<h3>{v.vehicle.title}</h3>
+				<p>{v.vehicle.text}</p>
+			</li>
+
+			<li class="tile">
+				<div class="tile__stage" aria-hidden="true">
+					<div class="vg vg--driver">
+						<span class="vg__avatar"><Icon name="user" size={22} /></span>
+						<span class="vg__who">
+							<span class="vg__role">{v.driver.vignette.role}</span>
+							<span class="vg__tags">
+								{
+									v.driver.vignette.tags.map((tag) => (
+										<span class="vg__tag">
+											<Icon name="check" size={12} />
+											{tag}
+										</span>
+									))
+								}
+							</span>
+						</span>
+					</div>
+				</div>
+				<h3>{v.driver.title}</h3>
+				<p>{v.driver.text}</p>
+			</li>
+		</ul>
+	</div>
+</section>
+
+<style>
+	.avalues {
+		margin-top: var(--space-section);
+		padding: var(--space-section) 0;
+		background: var(--color-surface-mint);
+	}
+
+	.bento {
+		display: grid;
+		gap: 12px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	/* Large photo tile: text over the bottom of the photo. */
+	.bento__lead {
+		position: relative;
+		display: flex;
+		align-items: flex-end;
+		min-height: 320px;
+		overflow: hidden;
+		border-radius: 20px;
+		color: #fff;
+		background: var(--color-surface-deep);
+		isolation: isolate;
+	}
+
+	.bento__lead :global(.bento__photo) {
+		position: absolute;
+		inset: 0;
+		z-index: -2;
+		width: 100%;
+		height: 100%;
+	}
+
+	.bento__lead::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		background: linear-gradient(180deg, rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.75) 100%);
+	}
+
+	.bento__lead-text {
+		padding: 24px;
+	}
+
+	.bento__lead h3 {
+		margin: 0 0 6px;
+		font: 800 26px/1.15 var(--font-sans);
+		letter-spacing: -0.02em;
+	}
+
+	.bento__lead p {
+		max-width: 44ch;
+		font-size: 15px;
+		line-height: 1.55;
+		color: rgb(255 255 255 / 0.9);
+	}
+
+	/* Small tiles: a vignette on a pale stage, then the title and text. */
+	.tile {
+		display: flex;
+		flex-direction: column;
+		padding: 12px 12px 24px;
+		border-radius: 20px;
+		background: var(--color-bg);
+	}
+
+	.tile__stage {
+		display: grid;
+		place-items: center;
+		height: 128px;
+		margin-bottom: 18px;
+		border-radius: 14px;
+		background:
+			radial-gradient(circle at 1px 1px, rgb(11 61 50 / 0.08) 1px, transparent 0) 0 0 / 14px 14px,
+			var(--color-surface);
+	}
+
+	.tile h3 {
+		margin: 0 12px 6px;
+		font: 700 18px/1.3 var(--font-sans);
+		color: var(--color-ink-green);
+	}
+
+	.tile > p {
+		margin: 0 12px;
+		font-size: 14px;
+		line-height: 1.55;
+		color: var(--color-text-muted);
+	}
+
+	/* Vignettes: small floating UI cards. */
+	.vg {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		padding: 12px 14px;
+		border-radius: 14px;
+		background: var(--color-bg);
+		box-shadow: 0 10px 24px rgb(11 61 50 / 0.12);
+		font: 600 13px/1.3 var(--font-sans);
+		color: var(--color-text);
+	}
+
+	.vg p {
+		margin: 0;
+	}
+
+	/* Flight: status, landing time, a full progress bar, "driver waiting". */
+	.vg--flight {
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 6px;
+		min-width: 190px;
+	}
+
+	.vg__status {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		font-size: 11px;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--color-text-muted);
+	}
+
+	.vg__live {
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		background: var(--color-brand-primary);
+		box-shadow: 0 0 0 3px rgb(0 135 104 / 0.2);
+	}
+
+	.vg__big {
+		font: 800 18px/1.2 var(--font-sans);
+		color: var(--color-ink-green);
+	}
+
+	.vg__bar {
+		width: 100%;
+		height: 4px;
+		border-radius: 4px;
+		background: var(--color-border);
+	}
+
+	.vg__bar span {
+		display: block;
+		width: 100%;
+		height: 100%;
+		border-radius: inherit;
+		background: var(--color-brand-accent);
+	}
+
+	.vg__pill {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		margin-top: 2px;
+		padding: 3px 8px 3px 6px;
+		border-radius: var(--radius-pill);
+		background: var(--color-surface-mint);
+		font-size: 12px;
+		color: var(--color-action);
+	}
+
+	/* Payment: a card with a lock badge overlapping its corner. */
+	.vg--pay {
+		position: relative;
+		padding: 0;
+		background: none;
+		box-shadow: none;
+	}
+
+	.vg__card {
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
+		width: 150px;
+		height: 94px;
+		padding: 14px;
+		border-radius: 12px;
+		background: linear-gradient(135deg, #1d5a4a 0%, var(--color-surface-deep) 100%);
+		box-shadow: 0 12px 24px rgb(11 61 50 / 0.25);
+		color: #fff;
+	}
+
+	.vg__chip {
+		width: 26px;
+		height: 19px;
+		border-radius: 4px;
+		background: linear-gradient(135deg, #f3d48b 0%, #d6ac4f 100%);
+	}
+
+	.vg__digits {
+		font: 600 14px/1 var(--font-sans);
+		letter-spacing: 0.08em;
+	}
+
+	.vg__lock {
+		position: absolute;
+		top: -12px;
+		right: -40px;
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		padding: 6px 10px 6px 8px;
+		border-radius: var(--radius-pill);
+		background: var(--color-bg);
+		box-shadow: 0 8px 18px rgb(11 61 50 / 0.15);
+		font-size: 12px;
+		color: var(--color-action);
+	}
+
+	/* Vehicle: car icon and spec pills. */
+	.vg--car {
+		gap: 12px;
+	}
+
+	.vg__car-icon,
+	.vg__avatar {
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		border-radius: 12px;
+		background: var(--color-surface-mint);
+		color: var(--color-brand-primary);
+	}
+
+	.vg__specs {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 4px;
+	}
+
+	.vg__spec {
+		padding: 2px 8px;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-pill);
+		font-size: 12px;
+	}
+
+	/* Driver: avatar, role and two check tags. */
+	.vg__avatar {
+		border-radius: 50%;
+	}
+
+	.vg__who {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+	}
+
+	.vg__role {
+		font-weight: 700;
+	}
+
+	.vg__tags {
+		display: flex;
+		gap: 4px;
+	}
+
+	.vg__tag {
+		display: inline-flex;
+		align-items: center;
+		gap: 3px;
+		padding: 2px 8px 2px 6px;
+		border-radius: var(--radius-pill);
+		background: var(--color-surface-mint);
+		font-size: 11px;
+		color: var(--color-action);
+	}
+
+	@media (min-width: 600px) {
+		.bento {
+			grid-template-columns: 1fr 1fr;
+			gap: 16px;
+		}
+
+		.bento__lead {
+			grid-column: span 2;
+			min-height: 380px;
+		}
+	}
+
+	@media (min-width: 900px) {
+		.avalues {
+			margin-top: var(--space-section-lg);
+			padding: var(--space-section-lg) 0;
+		}
+
+		.bento {
+			gap: 20px;
+		}
+
+		.bento__lead {
+			min-height: 440px;
+		}
+
+		.bento__lead-text {
+			padding: 32px;
+		}
+
+		.bento__lead h3 {
+			font-size: 32px;
+		}
+
+		.bento__lead p {
+			font-size: 16px;
+		}
+
+		.tile__stage {
+			height: 140px;
+		}
+	}
+
+	/* Wide enough for four columns: the photo tile 2 × 2 on the left. */
+	@media (min-width: 1100px) {
+		.bento {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+
+		.bento__lead {
+			grid-row: span 2;
+			min-height: 0;
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.bento {
+			gap: 11px;
+		}
+		.bento__lead {
+			min-height: 288px;
+		}
+		.bento__lead-text {
+			padding: 22px;
+		}
+		.bento__lead h3 {
+			margin: 0 0 5px;
+			font: 800 23px/1.15 var(--font-sans);
+		}
+		.bento__lead p {
+			font-size: 14px;
+			line-height: 1.55;
+		}
+		.tile {
+			padding: 11px 11px 22px;
+		}
+		.tile__stage {
+			height: 116px;
+			margin-bottom: 16px;
+			background: radial-gradient(circle at 1px 1px, rgb(11 61 50 / 0.08) 1px, transparent 0) 0 0 / 13px 13px,
+			var(--color-surface);
+		}
+		.tile h3 {
+			margin: 0 11px 5px;
+			font: 700 16px/1.3 var(--font-sans);
+		}
+		.tile > p {
+			margin: 0 11px;
+			font-size: 13px;
+			line-height: 1.55;
+		}
+		.vg {
+			gap: 9px;
+			padding: 11px 13px;
+			background: var(--color-bg);
+			font: 600 12px/1.3 var(--font-sans);
+		}
+		.vg p {
+			margin: 0;
+		}
+		.vg--flight {
+			gap: 5px;
+			min-width: 171px;
+		}
+		.vg__status {
+			gap: 5px;
+			font-size: 10px;
+		}
+		.vg__live {
+			width: 7px;
+			height: 7px;
+			background: var(--color-brand-primary);
+		}
+		.vg__big {
+			font: 800 16px/1.2 var(--font-sans);
+		}
+		.vg__bar {
+			width: 100%;
+			height: 4px;
+			background: var(--color-border);
+		}
+		.vg__bar span {
+			width: 100%;
+			height: 100%;
+			background: var(--color-brand-accent);
+		}
+		.vg__pill {
+			gap: 4px;
+			margin-top: 2px;
+			padding: 3px 7px 3px 5px;
+			background: var(--color-surface-mint);
+			font-size: 11px;
+		}
+		.vg--pay {
+			padding: 0;
+			background: none;
+		}
+		.vg__card {
+			width: 135px;
+			height: 85px;
+			padding: 13px;
+			background: linear-gradient(135deg, #1d5a4a 0%, var(--color-surface-deep) 100%);
+		}
+		.vg__chip {
+			width: 23px;
+			height: 17px;
+			background: linear-gradient(135deg, #f3d48b 0%, #d6ac4f 100%);
+		}
+		.vg__digits {
+			font: 600 13px/1 var(--font-sans);
+		}
+		.vg__lock {
+			top: -11px;
+			right: -36px;
+			gap: 4px;
+			padding: 5px 9px 5px 7px;
+			background: var(--color-bg);
+			font-size: 11px;
+		}
+		.vg--car {
+			gap: 11px;
+		}
+		.vg__car-icon,
+		.vg__avatar {
+			width: 40px;
+			height: 40px;
+			background: var(--color-surface-mint);
+		}
+		.vg__specs {
+			gap: 4px;
+		}
+		.vg__spec {
+			padding: 2px 7px;
+			font-size: 11px;
+		}
+		.vg__who {
+			gap: 5px;
+		}
+		.vg__role {
+			font-weight: 700;
+		}
+		.vg__tags {
+			gap: 4px;
+		}
+		.vg__tag {
+			gap: 3px;
+			padding: 2px 7px 2px 5px;
+			background: var(--color-surface-mint);
+			font-size: 10px;
+		}
+		.bento {
+			gap: 14px;
+		}
+		.bento__lead {
+			min-height: 342px;
+		}
+		.avalues {
+			margin-top: var(--space-section-lg);
+			padding: var(--space-section-lg) 0;
+		}
+		.bento {
+			gap: 18px;
+		}
+		.bento__lead {
+			min-height: 396px;
+		}
+		.bento__lead-text {
+			padding: 28px;
+		}
+		.bento__lead h3 {
+			font-size: 29px;
+		}
+		.bento__lead p {
+			font-size: 14px;
+		}
+		.tile__stage {
+			height: 126px;
+		}
+	}
+	@media (min-width: 1100px) {
+		.bento__lead {
+			min-height: 0;
+		}
+	}
+</style>

@@ -1,0 +1,16 @@
+---
+import type { IconName } from '../../data/types';
+
+interface Props {
+	name: IconName;
+	size?: number;
+	class?: string;
+}
+
+const { name, size = 20, class: className } = Astro.props;
+// Desktop (≥1024px) draws the page at 90% size: each icon size has its desktop size here.
+const desktopSizes: Record<number, number> = { 10: 9, 12: 11, 14: 13, 16: 14, 18: 16, 20: 18, 22: 20, 24: 22, 28: 25, 30: 27, 32: 29, 36: 32 };
+const desktopSize = desktopSizes[size] ?? size;
+---
+
+<svg class:list={['icon', className]} width={size} height={size} style={`--icon: ${size}px; --icon-desktop: ${desktopSize}px`} aria-hidden="true" focusable="false"><use href={`#i-${name}`}></use></svg>

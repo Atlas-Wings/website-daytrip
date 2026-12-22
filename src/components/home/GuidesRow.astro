@@ -1,0 +1,76 @@
+---
+import GuideCard from '../ui/GuideCard.astro';
+import { hubLinks } from '../../data/navigation';
+import { guides } from '../../data/sample/guides';
+---
+
+<section class="container section below-fold" aria-labelledby="guides">
+	<div class="guides__bar">
+		<h2 id="guides">Plan your trip</h2>
+		<a class="guides__all" href={hubLinks.guides.href}>All guides</a>
+	</div>
+	<ul class="guides__grid">
+		{
+			guides.map((guide) => (
+				<li>
+					<GuideCard guide={guide} sizes="(min-width: 1440px) 415px, (min-width: 900px) calc((100vw - 184px) / 3), calc(100vw - 32px)" />
+				</li>
+			))
+		}
+	</ul>
+</section>
+
+<style>
+	.guides__bar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		margin-bottom: 20px;
+	}
+
+	h2 {
+		font: 700 28px/1.15 var(--font-sans);
+		letter-spacing: -0.02em;
+	}
+
+	.guides__all {
+		font-size: 14px;
+		font-weight: 600;
+		white-space: nowrap;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	/* Plain cards: no background, border or shadow. Photo on top, text below. */
+	.guides__grid {
+		display: grid;
+		grid-template-columns: 1fr;
+		gap: 40px var(--story-gap);
+	}
+
+	@media (min-width: 900px) {
+		.guides__grid {
+			grid-template-columns: repeat(3, 1fr);
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.guides__bar {
+			gap: 11px;
+			margin-bottom: 18px;
+		}
+		h2 {
+			font: 700 25px/1.15 var(--font-sans);
+		}
+		.guides__all {
+			font-size: 13px;
+			font-weight: 600;
+		}
+		.guides__grid {
+			gap: 36px var(--story-gap);
+		}
+	}
+</style>

@@ -1,0 +1,128 @@
+---
+import ErrorShell from '../components/errors/ErrorShell.astro';
+import ErrorBack from '../components/errors/ErrorBack.astro';
+import Icon from '../components/ui/Icon.astro';
+import { notFound } from '../data/sample/errors';
+
+// 404: Vercel serves this page (404.html) with a 404 status for every unknown URL. The shared
+// error shell (centred drawing, heading, signature) with one row: "Go back", then a search box.
+const p = notFound;
+---
+
+<ErrorShell title={p.title} description={p.description} art="lost" eyebrow={p.eyebrow} heading={p.heading} text={p.text}>
+	<div class="err-row">
+		<ErrorBack />
+		<form class="nf-search" action={p.search.action} method="get" role="search">
+			<label class="sr-only" for="nf-q">{p.search.label}</label>
+			<Icon name="search" size={18} class="nf-search__icon" />
+			<input id="nf-q" name="q" type="search" placeholder={p.search.placeholder} autocomplete="off" />
+			<button type="submit">{p.search.button}</button>
+		</form>
+	</div>
+</ErrorShell>
+
+<style>
+	/* Search: one pill, the button inside it, filling the rest of the row. The shell's .err-btn
+	   matches its outer height (54px, 48px on desktop), radius, border and font size. */
+	.nf-search {
+		position: relative;
+		display: flex;
+		flex: 1;
+		align-items: center;
+		box-sizing: border-box;
+		min-width: 0;
+		padding: 6px;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-pill);
+		background: var(--color-bg);
+		box-shadow: 0 8px 24px rgb(11 61 50 / 0.08);
+	}
+
+	.nf-search:focus-within {
+		border-color: var(--color-action);
+	}
+
+	.nf-search :global(.nf-search__icon) {
+		flex: none;
+		margin: 0 4px 0 8px;
+		color: var(--color-text-muted);
+	}
+
+	.nf-search input {
+		flex: 1;
+		min-width: 0;
+		height: 40px;
+		border: 0;
+		background: none;
+		font: 400 15px/1 var(--font-sans);
+		color: var(--color-text);
+		outline: none;
+	}
+
+	.nf-search input::placeholder {
+		color: var(--color-text-muted);
+	}
+
+	.nf-search button {
+		flex: none;
+		height: 40px;
+		padding: 0 12px;
+		border: 0;
+		border-radius: var(--radius-pill);
+		background: var(--color-action);
+		font: 600 14px/1 var(--font-sans);
+		color: var(--color-on-action);
+		cursor: pointer;
+	}
+
+	.nf-search button:hover {
+		background: var(--color-action-hover);
+	}
+
+	/* Small phones: drop the search icon so the placeholder fits (the Search button says it). */
+	@media (max-width: 399.98px) {
+		.nf-search :global(.nf-search__icon) {
+			display: none;
+		}
+
+		.nf-search input {
+			padding-left: 12px;
+		}
+	}
+
+	@media (min-width: 480px) {
+		.nf-search :global(.nf-search__icon) {
+			margin: 0 8px 0 12px;
+		}
+
+		.nf-search button {
+			padding: 0 18px;
+		}
+	}
+
+	@media (min-width: 900px) {
+		.nf-search input {
+			font-size: 16px;
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.nf-search {
+			padding: 5px;
+		}
+		.nf-search :global(.nf-search__icon) {
+			margin: 0 7px 0 11px;
+		}
+		.nf-search input {
+			height: 36px;
+			font: 400 14px/1 var(--font-sans);
+		}
+		.nf-search button {
+			height: 36px;
+			padding: 0 16px;
+			font: 600 13px/1 var(--font-sans);
+		}
+	}
+</style>

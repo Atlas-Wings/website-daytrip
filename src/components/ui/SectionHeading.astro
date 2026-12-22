@@ -1,0 +1,75 @@
+---
+interface Props {
+	id?: string;
+	title: string;
+	text?: string;
+	align?: 'center' | 'start';
+	class?: string;
+}
+
+const { id, title, text, align = 'center', class: className } = Astro.props;
+---
+
+<div class:list={['section-heading', `section-heading--${align}`, className]}>
+	<h2 id={id}>{title}</h2>
+	{text && <p>{text}</p>}
+</div>
+
+<style>
+	.section-heading {
+		max-width: 720px;
+		margin: 0 auto 24px;
+		text-align: center;
+	}
+
+	.section-heading--start {
+		text-align: left;
+		margin-inline: 0;
+	}
+
+	h2 {
+		font: 700 28px/1.15 var(--font-sans);
+		letter-spacing: -0.02em;
+		margin: 0 0 8px;
+	}
+
+	p {
+		color: var(--color-text-muted);
+		font-size: 15px;
+	}
+
+	@media (min-width: 900px) {
+		h2 {
+			font-size: 40px;
+		}
+
+		p {
+			font-size: 17px;
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.section-heading {
+			max-width: 648px;
+			margin: 0 auto 22px;
+		}
+		.section-heading--start {
+			margin-inline: 0;
+		}
+		h2 {
+			font: 700 25px/1.15 var(--font-sans);
+			margin: 0 0 7px;
+		}
+		p {
+			font-size: 14px;
+		}
+		h2 {
+			font-size: 36px;
+		}
+		p {
+			font-size: 15px;
+		}
+	}
+</style>

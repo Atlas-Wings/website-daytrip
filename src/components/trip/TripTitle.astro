@@ -1,0 +1,210 @@
+---
+import Icon from '../ui/Icon.astro';
+import Stars from '../ui/Stars.astro';
+import type { TripDetail } from '../../data/types';
+import { tripPageCopy as copy } from '../../data/sample/trip-details';
+import { formatNumber } from '../../lib/format';
+
+// H1, rating (to #reviews), the meta row, and share / save on the right.
+interface Props {
+	trip: TripDetail;
+}
+
+const { trip } = Astro.props;
+const count = formatNumber(trip.reviewCount);
+---
+
+<div class="trip-title">
+	<div class="trip-title__main">
+		<h1>{trip.title}</h1>
+		<div class="trip-title__rating">
+			<Stars rating={trip.rating} />
+			<span class="trip-title__score"><span class="sr-only">Rated</span> {trip.rating.toFixed(1)}<span class="sr-only"> out of 5</span></span>
+			<a href="#reviews">{copy.reviewsLink(count)}</a>
+		</div>
+		<ul class="trip-title__facts">
+			{
+				trip.facts.map((fact) => (
+					<li>
+						<Icon name={fact.icon} size={18} />
+						{fact.label}
+					</li>
+				))
+			}
+		</ul>
+	</div>
+	<div class="trip-title__actions">
+		<button class="trip-title__action" type="button" data-share data-copied={copy.shareCopied}>
+			<Icon name="share" size={18} />
+			<span data-share-label>{copy.share}</span>
+		</button>
+		<!-- TODO(wishlist): saving is not built yet; the button only toggles its look. -->
+		<button class="trip-title__action" type="button" aria-pressed="false" data-save data-saved={copy.saved} data-unsaved={copy.save}>
+			<Icon name="heart" size={18} class="trip-title__heart" />
+			<span data-save-label>{copy.save}</span>
+		</button>
+		<span class="sr-only" role="status" data-share-status></span>
+	</div>
+</div>
+
+<style>
+	.trip-title {
+		display: grid;
+		gap: 12px;
+		padding-bottom: 20px;
+	}
+
+	h1 {
+		font: 800 26px/1.2 var(--font-sans);
+		letter-spacing: -0.02em;
+	}
+
+	.trip-title__rating {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 6px;
+		margin-top: 8px;
+		font-size: 14px;
+	}
+
+	.trip-title__score {
+		font-weight: 700;
+	}
+
+	.trip-title__rating a {
+		color: var(--color-text);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	.trip-title__facts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px 20px;
+		margin-top: 10px;
+		font-size: 14px;
+		color: var(--color-text-muted);
+	}
+
+	.trip-title__facts li {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+	}
+
+	.trip-title__facts :global(.icon) {
+		color: var(--color-brand-primary);
+	}
+
+	.trip-title__actions {
+		display: flex;
+		gap: 8px;
+	}
+
+	.trip-title__action {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		height: var(--control-height-sm);
+		padding: 0 14px;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-pill);
+		background: #fff;
+		color: var(--color-text);
+		font: 600 13px/1 var(--font-sans);
+		cursor: pointer;
+		transition: border-color 0.15s;
+	}
+
+	.trip-title__action:hover {
+		border-color: var(--color-text);
+	}
+
+	.trip-title__action[aria-pressed='true'] :global(.trip-title__heart) {
+		color: #d6336c;
+		fill: currentColor;
+	}
+
+	@media (min-width: 900px) {
+		.trip-title {
+			grid-template-columns: minmax(0, 1fr) auto;
+			align-items: end;
+			gap: 24px;
+		}
+
+		h1 {
+			font-size: 32px;
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.trip-title {
+			gap: 11px;
+			padding-bottom: 18px;
+		}
+		h1 {
+			font: 800 23px/1.2 var(--font-sans);
+		}
+		.trip-title__rating {
+			gap: 5px;
+			margin-top: 7px;
+			font-size: 13px;
+		}
+		.trip-title__score {
+			font-weight: 700;
+		}
+		.trip-title__facts {
+			gap: 5px 18px;
+			margin-top: 9px;
+			font-size: 13px;
+		}
+		.trip-title__facts li {
+			gap: 5px;
+		}
+		.trip-title__actions {
+			gap: 7px;
+		}
+		.trip-title__action {
+			gap: 5px;
+			padding: 0 13px;
+			font: 600 12px/1 var(--font-sans);
+		}
+		.trip-title {
+			gap: 22px;
+		}
+		h1 {
+			font-size: 29px;
+		}
+	}
+</style>
+
+<script>
+	// Share: the system share sheet where there is one, otherwise copy the link.
+	for (const button of document.querySelectorAll<HTMLButtonElement>('[data-share]')) {
+		const status = button.parentElement?.querySelector('[data-share-status]');
+		button.addEventListener('click', async () => {
+			const data = { title: document.title, url: location.href };
+			try {
+				if (navigator.share) await navigator.share(data);
+				else {
+					await navigator.clipboard.writeText(location.href);
+					if (status) status.textContent = button.dataset.copied ?? '';
+				}
+			} catch {
+				// Cancelled or not allowed: nothing to do.
+			}
+		});
+	}
+
+	for (const button of document.querySelectorAll<HTMLButtonElement>('[data-save]')) {
+		const label = button.querySelector('[data-save-label]');
+		button.addEventListener('click', () => {
+			const on = button.getAttribute('aria-pressed') !== 'true';
+			button.setAttribute('aria-pressed', String(on));
+			if (label) label.textContent = (on ? button.dataset.saved : button.dataset.unsaved) ?? '';
+		});
+	}
+</script>

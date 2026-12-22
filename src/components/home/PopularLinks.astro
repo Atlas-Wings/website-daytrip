@@ -1,0 +1,105 @@
+---
+import { popularLinks } from '../../data/navigation';
+---
+
+<!-- One group per category: a heading, then the links inline, wrapping freely, split by thin bars. -->
+<section class="popular below-fold" aria-label="Things to do from Marrakech">
+	<div class="container popular__groups">
+		{
+			popularLinks.map((group, i) => (
+				<div class="popular__group">
+					<h2 id={`popular-${i}`}>{group.title}</h2>
+					<div class="popular__clip">
+						<ul aria-labelledby={`popular-${i}`}>
+							{group.links.map((link) => (
+								<li>
+									<a href={link.href}>{link.label}</a>
+								</li>
+							))}
+						</ul>
+					</div>
+				</div>
+			))
+		}
+	</div>
+</section>
+
+<style>
+	.popular {
+		padding-block: var(--space-section);
+	}
+
+	/* Capped and centred; the container keeps the page gutters on narrow screens. */
+	.popular__groups {
+		display: grid;
+		gap: var(--popular-group-gap);
+		max-width: calc(var(--popular-max) + 2 * var(--space-gutter));
+	}
+
+	h2 {
+		margin: 0 0 var(--popular-title-gap);
+		font: 600 var(--popular-title-size) / 1.25 var(--font-sans);
+		color: var(--color-text);
+	}
+
+	/* Every item carries its bar on the left. The list is pulled left by one bar slot and this
+	   wrapper clips it, so the bar before the first item of each row is cut off. Bars only sit
+	   before items, so nothing dangles after the last one. A little clip margin keeps the first
+	   link's focus ring visible. */
+	.popular__clip {
+		overflow: clip;
+		overflow-clip-margin: 4px;
+	}
+
+	ul {
+		display: flex;
+		flex-wrap: wrap;
+		margin-left: calc(-2 * var(--popular-divider-space) - 1px);
+		font-size: var(--popular-link-size);
+		line-height: var(--popular-row);
+		color: var(--color-text-muted);
+	}
+
+	li {
+		position: relative;
+		padding-left: calc(2 * var(--popular-divider-space) + 1px);
+	}
+
+	li::before {
+		content: '';
+		position: absolute;
+		left: var(--popular-divider-space);
+		top: calc((var(--popular-row) - var(--popular-divider-height)) / 2);
+		width: 1px;
+		height: var(--popular-divider-height);
+		background: var(--popular-divider);
+	}
+
+	/* Same as the footer text links: brand green on hover and keyboard focus. */
+	a {
+		transition: color 150ms ease;
+	}
+
+	a:hover,
+	a:focus-visible {
+		color: var(--color-brand-primary);
+		text-decoration: underline;
+		text-underline-offset: 2px;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		a {
+			transition: none;
+		}
+	}
+
+	@media (min-width: 900px) {
+		.popular {
+			padding-block: var(--space-section-lg);
+		}
+
+		.popular__groups {
+			max-width: calc(var(--popular-max) + 2 * var(--space-gutter-lg));
+		}
+	}
+</style>

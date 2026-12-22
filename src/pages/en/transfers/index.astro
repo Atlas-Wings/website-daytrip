@@ -1,0 +1,162 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../../components/trip/Breadcrumbs.astro';
+import TripSection from '../../../components/trip/TripSection.astro';
+import TripFaq from '../../../components/trip/TripFaq.astro';
+import PopularLinks from '../../../components/home/PopularLinks.astro';
+import RouteFinder from '../../../components/transfers/RouteFinder.astro';
+import RouteCard from '../../../components/transfers/RouteCard.astro';
+import VehicleCards from '../../../components/transfers/VehicleCards.astro';
+import TransferSteps from '../../../components/transfers/TransferSteps.astro';
+import AllRoutes from '../../../components/transfers/AllRoutes.astro';
+import TransfersJsonLd from '../../../components/transfers/TransfersJsonLd.astro';
+import type { NavLink } from '../../../data/types';
+import { homeHref, hubLinks } from '../../../data/navigation';
+import { transferRoutes, transfersHub as hub } from '../../../data/sample/transfers';
+
+// Transfers hub: route finder, popular routes, vehicles, how it works, every route as a text link,
+// SEO text and FAQ. Route pages (/en/transfers/<slug>) come later; the links already point there.
+const path = hubLinks.transfers.href;
+const crumbs: NavLink[] = [{ label: 'Home', href: homeHref }, { label: hub.label, href: path }];
+const popular = transferRoutes.filter((r) => r.popular);
+---
+
+<BaseLayout title={hub.seo.title} description={hub.seo.description} lang="en" canonicalPath={path}>
+	<TransfersJsonLd slot="head" crumbs={crumbs} />
+
+	<div class="container transfers">
+		<Breadcrumbs items={crumbs} />
+
+		<header class="transfers__head">
+			<h1>{hub.title}</h1>
+			<p class="transfers__intro">{hub.intro}</p>
+			<RouteFinder />
+		</header>
+
+		<TripSection id="popular-routes" title={hub.popular.heading}>
+			<p class="transfers__lead">{hub.popular.text}</p>
+			<ul class="transfers__grid">
+				{
+					popular.map((route) => (
+						<li>
+							<RouteCard route={route} />
+						</li>
+					))
+				}
+			</ul>
+		</TripSection>
+
+		<TripSection id="vehicles" title={hub.vehicles.heading}>
+			<p class="transfers__lead">{hub.vehicles.text}</p>
+			<VehicleCards />
+		</TripSection>
+
+		<TripSection id="how-it-works" title={hub.steps.heading}>
+			<TransferSteps />
+		</TripSection>
+
+		<TripSection id="all-routes" title={hub.allRoutes.heading}>
+			<AllRoutes />
+		</TripSection>
+
+		<div class="transfers__narrow">
+			<TripSection id="about-transfers" title={hub.text.heading}>
+				<div class="transfers__text">
+					{hub.text.paragraphs.map((p) => <p>{p}</p>)}
+				</div>
+			</TripSection>
+			<TripFaq items={hub.faq} title="Frequently asked questions" />
+		</div>
+	</div>
+
+	<PopularLinks />
+</BaseLayout>
+
+<style>
+	.transfers__head {
+		padding-bottom: var(--trip-section-pad);
+	}
+
+	h1 {
+		font: 800 26px/1.2 var(--font-sans);
+		letter-spacing: -0.02em;
+	}
+
+	.transfers__intro {
+		max-width: 680px;
+		margin-top: 8px;
+		color: var(--color-text-muted);
+		font-size: 15px;
+		line-height: 1.55;
+	}
+
+	.transfers__lead {
+		max-width: 680px;
+		margin: -8px 0 20px;
+		color: var(--color-text-muted);
+		font-size: 15px;
+	}
+
+	.transfers__grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+		gap: 16px;
+	}
+
+	.transfers__narrow {
+		max-width: var(--trip-content-max);
+	}
+
+	.transfers__text {
+		display: grid;
+		gap: 14px;
+		color: var(--color-text-muted);
+		line-height: 1.65;
+	}
+
+	@media (min-width: 900px) {
+		h1 {
+			font-size: 34px;
+		}
+
+		.transfers__intro {
+			font-size: 17px;
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		h1 {
+			font: 800 23px/1.2 var(--font-sans);
+		}
+		.transfers__intro {
+			max-width: 612px;
+			margin-top: 7px;
+			font-size: 14px;
+			line-height: 1.55;
+		}
+		.transfers__lead {
+			max-width: 612px;
+			margin: -7px 0 18px;
+			font-size: 14px;
+		}
+		.transfers__grid {
+			grid-template-columns: repeat(auto-fill, minmax(min(100%, 234px), 1fr));
+			gap: 14px;
+		}
+		.transfers__narrow {
+			max-width: var(--trip-content-max);
+		}
+		.transfers__text {
+			gap: 13px;
+			line-height: 1.65;
+		}
+		h1 {
+			font-size: 31px;
+		}
+		.transfers__intro {
+			font-size: 15px;
+		}
+	}
+</style>
