@@ -1,0 +1,795 @@
+---
+import Button from '../ui/Button.astro';
+import Icon from '../ui/Icon.astro';
+import type { TripDetail } from '../../data/types';
+import { tripPageCopy } from '../../data/sample/trip-details';
+import { formatPrice } from '../../lib/format';
+
+// Booking box. From 1024px: a card at the top of the right column (level with the gallery) that
+// sticks under the header; date and travellers sit side by side in it. Below:
+// a bar fixed to the bottom of the screen with the price and the button, which opens a bottom
+// sheet holding the same form (the one form moves into the sheet, so its state is kept).
+// UI only for now: the button just checks that a date is chosen.
+interface Props {
+	trip: TripDetail;
+}
+
+const { trip } = Astro.props;
+const copy = tripPageCopy.booking;
+const price = formatPrice(trip.priceFrom);
+const per = copy.per[trip.priceUnit];
+const travellers = [
+	{ key: 'adults', label: copy.adults, hint: copy.adultsHint, one: copy.adult, min: 1, max: 15, value: 2 },
+	{ key: 'children', label: copy.children, hint: copy.childrenHint, one: copy.child, min: 0, max: 10, value: 0 },
+];
+---
+
+<aside class="booking" aria-label={copy.cta} data-booking>
+	<div class="booking__card">
+		<p class="booking__price">
+			<span class="booking__from">{copy.from}</span>
+			<b>{price}</b>
+			<span class="booking__per">{per}</span>
+		</p>
+		<div class="booking__home" data-booking-home>
+			<form class="booking-form" novalidate data-booking-form>
+				<div class="booking-form__fields">
+				<div class="field">
+					<label class="field__label" for="booking-date">{copy.date}</label>
+					<div class="field__box">
+						<input class="field__control" id="booking-date" name="date" type="date" required aria-describedby="booking-date-error" data-booking-date />
+					</div>
+				</div>
+				<div class="field field--travellers" data-travellers>
+					<span class="field__label" id="booking-travellers-label">{copy.travellers}</span>
+					<button
+						class="field__box field__control field__toggle"
+						type="button"
+						aria-expanded="false"
+						aria-controls="booking-travellers"
+						aria-labelledby="booking-travellers-label booking-travellers-summary"
+						data-travellers-toggle
+					>
+						<Icon name="group" size={18} class="field__icon" />
+						<span id="booking-travellers-summary" data-travellers-summary>{copy.summary(2, 0)}</span>
+						<Icon name="down" size={16} class="field__chevron" />
+					</button>
+					<div class="travellers" id="booking-travellers" role="group" aria-labelledby="booking-travellers-label" hidden data-travellers-panel>
+						{
+							travellers.map((row) => (
+								<div class="travellers__row" data-stepper={row.key} data-min={row.min} data-max={row.max}>
+									<p class="travellers__what">
+										<span id={`booking-${row.key}-label`}>{row.label}</span>
+										<span class="travellers__hint">{row.hint}</span>
+									</p>
+									<div class="travellers__stepper">
+										<button type="button" class="travellers__step" aria-label={copy.remove(row.one)} data-step="-1" disabled={row.value <= row.min}>
+											<Icon name="minus" size={22} />
+										</button>
+										<output class="travellers__count" aria-labelledby={`booking-${row.key}-label`} aria-live="polite" data-count>
+											{row.value}
+										</output>
+										<button type="button" class="travellers__step" aria-label={copy.add(row.one)} data-step="1" disabled={row.value >= row.max}>
+											<Icon name="plus" size={22} />
+										</button>
+									</div>
+									<input type="hidden" name={row.key} value={row.value} />
+								</div>
+							))
+						}
+						<button type="button" class="travellers__done" data-travellers-done>{copy.done}</button>
+					</div>
+				</div>
+				</div>
+				<p class="field__error" id="booking-date-error" hidden data-booking-error>{copy.dateError}</p>
+				<Button type="submit" size="lg" class="booking-form__cta">{copy.cta}</Button>
+			</form>
+		</div>
+		<ul class="booking__notes">
+			{
+				trip.bookingNotes.map((note) => (
+					<li>
+						<svg class="booking__check" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+							<circle cx="10" cy="10" r="8.6" />
+							<path d="m6.4 10.2 2.4 2.4 4.8-5" />
+						</svg>
+						<span>
+							<strong>{note.keyword}</strong> {note.text}
+						</span>
+					</li>
+				))
+			}
+		</ul>
+	</div>
+</aside>
+
+<div class="booking-bar" data-booking-bar>
+	<p class="booking__price booking__price--bar">
+		<span class="booking__from">{copy.from}</span>
+		<b>{price}</b>
+		<span class="booking__per">{per}</span>
+	</p>
+	<button class="booking-bar__cta" type="button" data-sheet-open>{copy.cta}</button>
+</div>
+
+<dialog class="sheet" aria-labelledby="booking-sheet-title" data-sheet>
+	<div class="sheet__head">
+		<p class="sheet__title" id="booking-sheet-title">{copy.sheetTitle}</p>
+		<button class="sheet__close" type="button" aria-label={copy.sheetClose} data-sheet-close>
+			<Icon name="close" size={30} />
+		</button>
+	</div>
+	<div class="sheet__body" data-sheet-body></div>
+	<ul class="booking__notes">
+		{
+			trip.bookingNotes.map((note) => (
+				<li>
+					<svg class="booking__check" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+						<circle cx="10" cy="10" r="8.6" />
+						<path d="m6.4 10.2 2.4 2.4 4.8-5" />
+					</svg>
+					<span>
+						<strong>{note.keyword}</strong> {note.text}
+					</span>
+				</li>
+			))
+		}
+	</ul>
+</dialog>
+
+<style>
+	/* ---------- The card (1024px up) ---------- */
+	.booking {
+		display: none;
+	}
+
+	.booking__card {
+		display: grid;
+		gap: 16px;
+		padding: 20px;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-card);
+		background: #fff;
+		box-shadow: 0 4px 16px rgb(20 27 25 / 0.06);
+	}
+
+	.booking__price {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0 6px;
+		color: var(--color-text-muted);
+		font-size: 14px;
+	}
+
+	.booking__price b {
+		font: 800 26px/1.1 var(--font-sans);
+		color: var(--color-text);
+	}
+
+	.booking-form {
+		display: grid;
+		gap: 12px;
+	}
+
+	/* Date and travellers: one bordered box split in two (Viator), each half with its label inside.
+	   The box is the travellers panel's positioning box, so the panel opens under the whole row. */
+	.booking-form__fields {
+		position: relative;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		border: 1px solid #c5ccc9;
+		border-radius: var(--radius-card);
+		background: #fff;
+	}
+
+	.field {
+		display: grid;
+		align-content: start;
+		gap: 2px;
+		min-width: 0;
+		padding: 8px 12px 6px;
+		border-radius: calc(var(--radius-card) - 1px);
+		cursor: pointer;
+	}
+
+	.field + .field {
+		border-left: 1px solid #c5ccc9;
+		border-radius: 0 calc(var(--radius-card) - 1px) calc(var(--radius-card) - 1px) 0;
+	}
+
+	.field:first-child {
+		border-radius: calc(var(--radius-card) - 1px) 0 0 calc(var(--radius-card) - 1px);
+	}
+
+	.field:hover {
+		background: var(--color-surface);
+	}
+
+	.field:focus-within {
+		box-shadow: inset 0 0 0 2px var(--color-text);
+	}
+
+	.field__label {
+		font-size: 12px;
+		font-weight: 600;
+		line-height: 16px;
+		cursor: pointer;
+	}
+
+	.field__box {
+		display: flex;
+		align-items: center;
+	}
+
+	.field__control {
+		width: 100%;
+		height: 26px;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--color-text);
+		font: 500 14px/1 var(--font-sans);
+		cursor: pointer;
+	}
+
+	.field__control:focus {
+		outline: none; /* the whole half shows focus (.field:focus-within) */
+	}
+
+	.booking-form__fields:has([aria-invalid='true']) {
+		border-color: #c0262d;
+	}
+
+	.field__toggle {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		text-align: left;
+	}
+
+	.field__toggle :global(.field__icon) {
+		flex: none;
+		color: var(--color-text);
+	}
+
+	.field__toggle span {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+
+	.field__toggle :global(.field__chevron) {
+		flex: none;
+		transition: transform 0.15s;
+	}
+
+	.field__toggle[aria-expanded='true'] :global(.field__chevron) {
+		transform: rotate(180deg);
+	}
+
+	.field__error {
+		margin-top: -4px;
+		color: #c0262d;
+		font-size: 13px;
+		font-weight: 600;
+	}
+
+	/* Travellers panel: drops over what follows, so opening it never moves the page. */
+	.travellers {
+		position: absolute;
+		top: calc(100% + 6px);
+		right: 0;
+		left: 0;
+		z-index: 5;
+		display: grid;
+		gap: 14px;
+		padding: 16px;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-card);
+		background: #fff;
+		box-shadow: 0 8px 24px rgb(20 27 25 / 0.14);
+	}
+
+	.travellers[hidden] {
+		display: none;
+	}
+
+	.travellers__row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+	}
+
+	.travellers__what {
+		display: grid;
+		font-weight: 600;
+	}
+
+	.travellers__hint {
+		font-size: 13px;
+		font-weight: 400;
+		color: var(--color-text-muted);
+	}
+
+	.travellers__stepper {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+	}
+
+	.travellers__step {
+		display: grid;
+		place-items: center;
+		width: 36px;
+		height: 36px;
+		padding: 0;
+		border: 0;
+		border-radius: 8px;
+		background: none;
+		color: var(--color-action);
+		cursor: pointer;
+	}
+
+	.travellers__step:disabled {
+		color: var(--color-border);
+		cursor: default;
+	}
+
+	.travellers__count {
+		min-width: 2ch;
+		font-weight: 700;
+		text-align: center;
+	}
+
+	.travellers__done {
+		justify-self: end;
+		padding: 6px 4px;
+		border: 0;
+		background: none;
+		color: var(--color-action);
+		font: 700 14px/1 var(--font-sans);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		cursor: pointer;
+	}
+
+	/* Full width, Viator's rounded rectangle rather than our pill. */
+	.booking-form :global(.booking-form__cta) {
+		width: 100%;
+		height: 48px;
+		border-radius: var(--radius-card);
+	}
+
+	/* The notes: a soft mint block, each line with a circled check (the one place the check sits in
+	   a circle) and its keyword bold and underlined. */
+	.booking__notes {
+		display: grid;
+		gap: 12px;
+		padding: 14px 16px;
+		border-radius: var(--radius-card);
+		background: var(--color-surface-mint);
+		font-size: 13px;
+		line-height: 1.45;
+	}
+
+	.booking__notes li {
+		display: flex;
+		align-items: flex-start;
+		gap: 10px;
+	}
+
+	.booking__check {
+		flex: none;
+		width: 18px;
+		height: 18px;
+		margin-top: 1px;
+		fill: none;
+		stroke: var(--color-brand-primary);
+		stroke-width: 1.6;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.booking__notes strong {
+		font-weight: 700;
+		text-decoration: underline;
+		text-underline-offset: 2px;
+	}
+
+	/* ---------- Phones and tablets: bottom bar and sheet ---------- */
+	.booking-bar {
+		position: fixed;
+		right: 0;
+		bottom: 0;
+		left: 0;
+		z-index: 9;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		height: var(--booking-bar-height);
+		padding: 0 var(--space-gutter);
+		border-top: 1px solid var(--color-border);
+		background: #fff;
+		box-shadow: 0 -4px 16px rgb(20 27 25 / 0.06);
+	}
+
+	.booking__price--bar b {
+		font-size: 22px;
+	}
+
+	.booking-bar__cta {
+		flex: none;
+		height: var(--control-height);
+		padding: 0 20px;
+		border: 0;
+		border-radius: var(--radius-pill);
+		background: var(--color-action);
+		color: var(--color-on-action);
+		font: 600 15px/1 var(--font-sans);
+		cursor: pointer;
+	}
+
+	.booking-bar__cta:hover {
+		background: var(--color-action-hover);
+	}
+
+	/* Room under the page for the bar, so it never covers the footer. */
+	:global(body:has([data-booking-bar])) {
+		padding-bottom: var(--booking-bar-height);
+	}
+
+	.sheet {
+		width: 100%;
+		max-width: 560px;
+		max-height: 90dvh;
+		margin: auto auto 0;
+		padding: 0 20px 24px;
+		border: 0;
+		border-radius: 16px 16px 0 0;
+		background: #fff;
+		color: var(--color-text);
+		overflow: visible;
+	}
+
+	.sheet[open] {
+		display: grid;
+		gap: 16px;
+	}
+
+	.sheet::backdrop {
+		background: rgb(11 61 50 / 0.45);
+	}
+
+	.sheet__head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding-top: 12px;
+	}
+
+	.sheet__title {
+		font: 700 18px/1.2 var(--font-sans);
+	}
+
+	.sheet__close {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		margin-right: -8px;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--color-text);
+		cursor: pointer;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.sheet[open] {
+			animation: sheet-in 0.25s ease-out;
+		}
+	}
+
+	@keyframes sheet-in {
+		from {
+			transform: translateY(40px);
+			opacity: 0;
+		}
+	}
+
+	@media (min-width: 1024px) {
+		/* Sticks under the header, and moves up when the header slides away. */
+		.booking {
+			display: block;
+			position: sticky;
+			top: calc(var(--header-height) + 24px);
+			transition: top var(--header-slide) ease;
+		}
+
+		:global(body:has(.site-header[data-hidden])) .booking {
+			top: 24px;
+		}
+
+		.booking-bar,
+		.sheet {
+			display: none;
+		}
+
+		:global(body:has([data-booking-bar])) {
+			padding-bottom: 0;
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.booking__card {
+			gap: 14px;
+			padding: 18px;
+		}
+		.booking__price {
+			gap: 0 5px;
+			font-size: 13px;
+		}
+		.booking__price b {
+			font: 800 23px/1.1 var(--font-sans);
+		}
+		.booking-form {
+			gap: 11px;
+		}
+		.field {
+			gap: 2px;
+			padding: 7px 11px 5px;
+		}
+		.field__label {
+			font-size: 11px;
+			font-weight: 600;
+			line-height: 14px;
+		}
+		.field__control {
+			height: 23px;
+			padding: 0;
+			font: 500 13px/1 var(--font-sans);
+		}
+		.field__toggle {
+			gap: 5px;
+		}
+		.field__error {
+			font-size: 12px;
+			font-weight: 600;
+		}
+		.travellers {
+			top: calc(100% + 5px);
+			right: 0;
+			left: 0;
+			gap: 13px;
+			padding: 14px;
+		}
+		.travellers__row {
+			gap: 11px;
+		}
+		.travellers__what {
+			font-weight: 600;
+		}
+		.travellers__hint {
+			font-size: 12px;
+			font-weight: 400;
+		}
+		.travellers__stepper {
+			gap: 4px;
+		}
+		.travellers__step {
+			width: 32px;
+			height: 32px;
+			padding: 0;
+		}
+		.travellers__count {
+			font-weight: 700;
+		}
+		.travellers__done {
+			padding: 5px 4px;
+			font: 700 13px/1 var(--font-sans);
+		}
+		.booking-form :global(.booking-form__cta) {
+			width: 100%;
+			height: 44px;
+		}
+		.booking__notes {
+			gap: 11px;
+			padding: 13px 14px;
+			font-size: 12px;
+			line-height: 1.45;
+		}
+		.booking__notes li {
+			gap: 9px;
+		}
+		.booking__check {
+			width: 16px;
+			height: 16px;
+		}
+		.booking__notes strong {
+			font-weight: 700;
+		}
+		.booking-bar {
+			right: 0;
+			bottom: 0;
+			left: 0;
+			gap: 11px;
+			height: var(--booking-bar-height);
+			padding: 0 var(--space-gutter);
+		}
+		.booking__price--bar b {
+			font-size: 20px;
+		}
+		.booking-bar__cta {
+			height: var(--control-height);
+			padding: 0 18px;
+			font: 600 14px/1 var(--font-sans);
+		}
+		:global(body:has([data-booking-bar])) {
+			padding-bottom: var(--booking-bar-height);
+		}
+		.sheet {
+			width: 100%;
+			max-width: 504px;
+			max-height: 90dvh;
+			padding: 0 18px 22px;
+		}
+		.sheet[open] {
+			gap: 14px;
+		}
+		.sheet__head {
+			padding-top: 11px;
+		}
+		.sheet__title {
+			font: 700 16px/1.2 var(--font-sans);
+		}
+		.sheet__close {
+			width: 40px;
+			height: 40px;
+			margin-right: -7px;
+			padding: 0;
+		}
+		.booking {
+			top: calc(var(--header-height) + 22px);
+		}
+		:global(body:has(.site-header[data-hidden])) .booking {
+			top: 22px;
+		}
+		:global(body:has([data-booking-bar])) {
+			padding-bottom: 0;
+		}
+	}
+</style>
+
+<script>
+	for (const box of document.querySelectorAll<HTMLElement>('[data-booking]')) {
+		const form = box.querySelector<HTMLFormElement>('[data-booking-form]')!;
+		const home = box.querySelector<HTMLElement>('[data-booking-home]')!;
+		const date = form.querySelector<HTMLInputElement>('[data-booking-date]')!;
+		const error = form.querySelector<HTMLElement>('[data-booking-error]')!;
+
+		// No dates in the past (local time).
+		const today = new Date();
+		date.min = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+
+		// ---------- Travellers: a disclosure with steppers ----------
+		const field = form.querySelector<HTMLElement>('[data-travellers]')!;
+		const toggle = field.querySelector<HTMLButtonElement>('[data-travellers-toggle]')!;
+		const panel = field.querySelector<HTMLElement>('[data-travellers-panel]')!;
+		const summary = field.querySelector<HTMLElement>('[data-travellers-summary]')!;
+		const counts: Record<string, number> = {};
+		const describe = () => {
+			const adults = counts.adults ?? 2;
+			const children = counts.children ?? 0;
+			summary.textContent = [`${adults} ${adults === 1 ? 'adult' : 'adults'}`, children ? `${children} ${children === 1 ? 'child' : 'children'}` : ''].filter(Boolean).join(', ');
+		};
+
+		for (const row of panel.querySelectorAll<HTMLElement>('[data-stepper]')) {
+			const key = row.dataset.stepper!;
+			const min = Number(row.dataset.min);
+			const max = Number(row.dataset.max);
+			const output = row.querySelector<HTMLOutputElement>('[data-count]')!;
+			const input = row.querySelector<HTMLInputElement>('input')!;
+			const [less, more] = row.querySelectorAll<HTMLButtonElement>('[data-step]');
+			counts[key] = Number(input.value);
+			const set = (value: number) => {
+				counts[key] = Math.min(max, Math.max(min, value));
+				output.textContent = String(counts[key]);
+				input.value = String(counts[key]);
+				less.disabled = counts[key] <= min;
+				more.disabled = counts[key] >= max;
+				describe();
+			};
+			for (const button of [less, more]) {
+				button.addEventListener('click', () => {
+					set(counts[key] + Number(button.dataset.step));
+					// A button that just became disabled loses focus: keep it in the row.
+					if (button.disabled) (button === less ? more : less).focus();
+				});
+			}
+		}
+
+		const setOpen = (open: boolean, returnFocus = false) => {
+			panel.hidden = !open;
+			toggle.setAttribute('aria-expanded', String(open));
+			if (open) panel.querySelector<HTMLButtonElement>('[data-step]:not(:disabled)')?.focus();
+			else if (returnFocus) toggle.focus();
+		};
+		toggle.addEventListener('click', () => setOpen(panel.hidden));
+		panel.querySelector('[data-travellers-done]')!.addEventListener('click', () => setOpen(false, true));
+		field.addEventListener('keydown', (event) => {
+			if (event.key === 'Escape' && !panel.hidden) {
+				event.stopPropagation(); // inside the sheet, Esc closes the panel, not the sheet
+				event.preventDefault();
+				setOpen(false, true);
+			}
+		});
+		// Clicking or tabbing away closes it.
+		document.addEventListener('pointerdown', (event) => {
+			if (!panel.hidden && !field.contains(event.target as Node)) setOpen(false);
+		});
+		field.addEventListener('focusout', (event) => {
+			if (!panel.hidden && !field.contains(event.relatedTarget as Node | null) && event.relatedTarget) setOpen(false);
+		});
+
+		// A click anywhere in a half of the field box works: the date opens its picker, travellers toggles.
+		const dateField = date.closest<HTMLElement>('.field')!;
+		dateField.addEventListener('click', (event) => {
+			if (event.target === date) return;
+			date.focus();
+			try {
+				date.showPicker();
+			} catch {
+				// Not supported or not allowed: focus is enough.
+			}
+		});
+		field.addEventListener('click', (event) => {
+			const target = event.target as Node;
+			if (!toggle.contains(target) && !panel.contains(target)) toggle.click();
+		});
+
+		// ---------- Check availability ----------
+		const showError = (show: boolean) => {
+			error.hidden = !show;
+			date.setAttribute('aria-invalid', String(show));
+		};
+		date.addEventListener('change', () => date.value && showError(false));
+		form.addEventListener('submit', (event) => {
+			event.preventDefault();
+			if (!date.value) {
+				showError(true);
+				date.focus();
+				return;
+			}
+			showError(false);
+			// TODO(booking): check availability for the date and travellers, then go to checkout.
+		});
+
+		// ---------- Phones and tablets: the form moves into the bottom sheet ----------
+		const sheet = document.querySelector<HTMLDialogElement>('[data-sheet]');
+		const sheetBody = sheet?.querySelector<HTMLElement>('[data-sheet-body]');
+		const openButton = document.querySelector<HTMLButtonElement>('[data-sheet-open]');
+		if (sheet && sheetBody && openButton) {
+			openButton.addEventListener('click', () => {
+				sheetBody.append(form);
+				sheet.showModal();
+				date.focus();
+			});
+			sheet.querySelector('[data-sheet-close]')!.addEventListener('click', () => sheet.close());
+			sheet.addEventListener('click', (event) => event.target === sheet && sheet.close());
+			sheet.addEventListener('close', () => {
+				setOpen(false);
+				home.append(form);
+				openButton.focus({ preventScroll: true });
+			});
+			// Wide again while the sheet is open: close it, the card shows the form.
+			window.matchMedia('(min-width: 1024px)').addEventListener('change', (event) => event.matches && sheet.open && sheet.close());
+		}
+	}
+</script>

@@ -1,0 +1,818 @@
+---
+import { Picture } from 'astro:assets';
+import Icon from '../ui/Icon.astro';
+import PhotoBadge from '../ui/PhotoBadge.astro';
+import type { TripDetail } from '../../data/types';
+import { tripPageCopy } from '../../data/sample/trip-details';
+
+// Photo gallery:
+// - from 768px: a strip of thumbnails (4 in view, scrolls up and down), the big photo beside it.
+//   Arrows on the big photo (hover or keyboard focus shows them, with its dots) and the thumbnails
+//   change which photo it shows; the strip scrolls itself to keep that photo's thumbnail in view.
+//   The big photo holds the other photos stacked behind the first, loaded lazily;
+// - below: the slides are a swipeable full-width carousel with dots (the site's loop carousel);
+//   the thumbnail strip is not shown (nor loaded).
+// Every photo is a button that opens the full-screen lightbox on it, which uses the same loop
+// carousel. Only the first photo loads eagerly; it is the page's LCP image. The grid and the
+// carousel keep a fixed ratio, so nothing shifts while photos load.
+interface Props {
+	trip: TripDetail;
+}
+
+const { trip } = Astro.props;
+const copy = tripPageCopy.gallery;
+const photos = trip.photos;
+const count = photos.length;
+---
+
+<div class="gallery" data-gallery>
+	<ul class="gallery__track" data-gallery-track>
+		{
+			photos.map((photo, i) => (
+				<li class:list={['gallery__slide', { 'gallery__slide--main': i === 0 }]}>
+					<button class="gallery__open" type="button" data-open={i} aria-label={copy.open(i + 1, count, photo.alt)}>
+						<Picture
+							src={photo.src}
+							width={photo.width}
+							height={photo.height}
+							alt={photo.alt}
+							widths={i === 0 ? [480, 800, 1200, 1600] : [320, 480, 800]}
+							sizes={i === 0 ? '(min-width: 1328px) 650px, (min-width: 1024px) 48vw, (min-width: 768px) 78vw, 100vw' : '(min-width: 768px) 170px, 100vw'}
+							formats={['avif']}
+							fallbackFormat="webp"
+							loading={i === 0 ? 'eager' : 'lazy'}
+							fetchpriority={i === 0 ? 'high' : 'auto'}
+							decoding={i === 0 ? 'sync' : 'async'}
+						/>
+					</button>
+					{i === 0 && (
+						<>
+							{photos.slice(1).map((other, k) => (
+								<button class="gallery__open gallery__stage" type="button" data-open={k + 1} data-stage={k + 1} aria-label={copy.open(k + 2, count, other.alt)} hidden>
+									<Picture
+										src={other.src}
+										width={other.width}
+										height={other.height}
+										alt={other.alt}
+										widths={[480, 800, 1200, 1600]}
+										sizes="(min-width: 1328px) 760px, (min-width: 1024px) 56vw, 78vw"
+										formats={['avif']}
+										fallbackFormat="webp"
+										loading="lazy"
+										decoding="async"
+									/>
+								</button>
+							))}
+							<button class="gallery__nav gallery__nav--prev" type="button" aria-label={copy.prev} data-main-step="-1">
+								<Icon name="left" size={28} />
+							</button>
+							<button class="gallery__nav gallery__nav--next" type="button" aria-label={copy.next} data-main-step="1">
+								<Icon name="right" size={28} />
+							</button>
+							<div class="gallery__main-dots" aria-hidden="true">
+								{photos.map((_, k) => (
+									<span class:list={['gallery__main-dot', { 'is-active': k === 0 }]} />
+								))}
+							</div>
+						</>
+					)}
+				</li>
+			))
+		}
+	</ul>
+	<ul class="gallery__thumbs" data-thumbs>
+		{
+			photos.map((photo, i) => (
+				<li>
+					<button class:list={['gallery__thumb', { 'is-current': i === 0 }]} type="button" data-thumb={i} aria-label={copy.show(i + 1, count)} aria-current={i === 0 ? 'true' : undefined}>
+						<Picture src={photo.src} width={photo.width} height={photo.height} alt="" widths={[160, 320]} sizes="140px" formats={['avif']} fallbackFormat="webp" loading="lazy" decoding="async" />
+					</button>
+				</li>
+			))
+		}
+	</ul>
+	<div class="gallery__dots" aria-hidden="true">
+		{photos.map((_, i) => <span class:list={['gallery__dot', { 'is-active': i === 0 }]} />)}
+	</div>
+	<button class="gallery__all" type="button" data-open="0">
+		<PhotoBadge icon="gallery">{copy.allPhotos(count)}</PhotoBadge>
+	</button>
+</div>
+
+<dialog class="lightbox" aria-label={copy.dialog} data-lightbox>
+	<div class="lightbox__bar">
+		<p class="lightbox__counter" aria-live="polite" data-counter data-total={count}>{copy.counter(1, count)}</p>
+		<button class="lightbox__close" type="button" data-close aria-label={copy.close}>
+			<Icon name="close" size={32} />
+		</button>
+	</div>
+	<div class="lightbox__stage">
+		<ul class="lightbox__track" data-lightbox-track>
+			{
+				photos.map((photo) => (
+					<li class="lightbox__slide">
+						<Picture
+							src={photo.src}
+							width={photo.width}
+							height={photo.height}
+							alt={photo.alt}
+							widths={[800, 1200, 1600]}
+							sizes="(min-width: 1280px) 1200px, 100vw"
+							formats={['avif']}
+							fallbackFormat="webp"
+							loading="lazy"
+							decoding="async"
+						/>
+					</li>
+				))
+			}
+		</ul>
+		<button class="lightbox__nav lightbox__nav--prev" type="button" aria-label={copy.prev} data-prev>
+			<Icon name="left" size={36} />
+		</button>
+		<button class="lightbox__nav lightbox__nav--next" type="button" aria-label={copy.next} data-next>
+			<Icon name="right" size={36} />
+		</button>
+	</div>
+	<div class="lightbox__dots" aria-hidden="true">
+		{photos.map((_, i) => <span class:list={['lightbox__dot', { 'is-active': i === 0 }]} />)}
+	</div>
+</dialog>
+
+<style>
+	/* ---------- Phones: full-width swipeable carousel ---------- */
+	.gallery {
+		position: relative;
+		margin-inline: calc(var(--space-gutter) * -1);
+	}
+
+	.gallery__track {
+		display: flex;
+		aspect-ratio: 4 / 3;
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scroll-snap-type: x mandatory;
+		scrollbar-width: none;
+	}
+
+	.gallery__track::-webkit-scrollbar {
+		display: none;
+	}
+
+	.gallery__slide {
+		flex: 0 0 100%;
+		scroll-snap-align: start;
+		scroll-snap-stop: always;
+	}
+
+	.gallery__open {
+		display: block;
+		width: 100%;
+		height: 100%;
+		padding: 0;
+		border: 0;
+		background: var(--color-surface);
+		cursor: zoom-in;
+	}
+
+	.gallery__open :global(picture) {
+		display: block;
+		height: 100%;
+	}
+
+	.gallery__open :global(img) {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.gallery__dots,
+	.lightbox__dots {
+		position: absolute;
+		left: 50%;
+		bottom: 12px;
+		display: flex;
+		gap: var(--card-dot-gap);
+		transform: translateX(-50%);
+		pointer-events: none;
+		filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.35));
+	}
+
+	.gallery__dot,
+	.lightbox__dot {
+		width: var(--card-dot);
+		height: var(--card-dot);
+		border-radius: 50%;
+		background: #fff;
+		opacity: 0.6;
+	}
+
+	.gallery__dot.is-active,
+	.lightbox__dot.is-active {
+		opacity: 1;
+	}
+
+	.gallery__all {
+		position: absolute;
+		right: 12px;
+		bottom: 12px;
+		padding: 0;
+		border: 0;
+		background: none;
+		cursor: pointer;
+	}
+
+	.gallery__all:hover :global(.photo-badge) {
+		background: rgb(0 0 0 / 0.75);
+	}
+
+	/* ---------- 768px up: a column of 4 thumbnails, then the main photo to their right ---------- */
+	/* Thumbnail strip and big-photo dots: from 768px only. */
+	.gallery__thumbs,
+	.gallery__main-dots {
+		display: none;
+	}
+
+	@media (min-width: 768px) {
+		/* Thumbnail strip on the left, the big photo on the right. */
+		.gallery {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) minmax(0, 6.2fr);
+			gap: 16px; /* Viator: a clear gap between the thumbnails and the big photo */
+			aspect-ratio: var(--gallery-ratio, 1200 / 520); /* the page can set it for a narrower column */
+			margin-inline: 0;
+		}
+
+		.gallery__track {
+			grid-area: 1 / 2;
+			display: block;
+			min-height: 0;
+			aspect-ratio: auto;
+			overflow: visible;
+		}
+
+		/* Only the big photo shows from the strip of slides (the others, and any clones left from a
+		   narrower window, stay hidden and unloaded). */
+		.gallery__slide:not(.gallery__slide--main),
+		.gallery__track > :global([data-clone]) {
+			display: none;
+		}
+
+		.gallery__slide--main {
+			position: relative;
+			height: 100%;
+			overflow: hidden;
+			border-radius: var(--radius-card);
+		}
+
+		/* 4 thumbnails in view; the strip scrolls (no scrollbar) and never scrolls the page. */
+		.gallery__thumbs {
+			grid-area: 1 / 1;
+			position: relative; /* offsetTop of a thumbnail is measured from here */
+			display: flex;
+			flex-direction: column;
+			gap: 8px;
+			min-height: 0;
+			overflow-y: auto;
+			overscroll-behavior: contain;
+			scrollbar-width: none;
+		}
+
+		.gallery__thumbs::-webkit-scrollbar {
+			display: none;
+		}
+
+		.gallery__thumbs li {
+			flex: 0 0 calc((100% - 24px) / 4);
+		}
+
+		.gallery__thumb {
+			position: relative;
+			display: block;
+			width: 100%;
+			height: 100%;
+			padding: 0;
+			border: 0;
+			border-radius: var(--radius-card);
+			overflow: hidden;
+			background: var(--color-surface);
+			cursor: pointer;
+		}
+
+		.gallery__thumb :global(picture),
+		.gallery__thumb :global(img) {
+			display: block;
+			width: 100%;
+			height: 100%;
+			object-fit: cover;
+		}
+
+		.gallery__thumb:hover :global(img) {
+			opacity: 0.85;
+		}
+
+		/* The thumbnail of the photo the big one shows. */
+		.gallery__thumb.is-current::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+			border: 2px solid var(--color-action);
+			border-radius: inherit;
+			pointer-events: none;
+		}
+
+		/* Dots on the big photo: TripCard's. With a mouse they show on hover or focus; without hover
+		   they always show. */
+		.gallery__main-dots {
+			position: absolute;
+			left: 50%;
+			bottom: var(--card-dots-inset);
+			z-index: 2;
+			display: flex;
+			gap: var(--card-dot-gap);
+			transform: translateX(-50%);
+			pointer-events: none;
+			filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.35));
+			transition: opacity 0.2s;
+		}
+
+		.gallery__main-dot {
+			width: var(--card-dot);
+			height: var(--card-dot);
+			border-radius: 50%;
+			background: #fff;
+			opacity: 0.6;
+			transition: opacity 0.2s;
+		}
+
+		.gallery__main-dot.is-active {
+			opacity: 1;
+		}
+
+		/* The other photos, stacked over the first in the big photo; one shows at a time. */
+		.gallery__stage {
+			position: absolute;
+			inset: 0;
+		}
+
+		.gallery__stage[hidden] {
+			display: none;
+		}
+
+		/* Arrows on the big photo: TripCard's, shown on hover or keyboard focus with a mouse. */
+		.gallery__nav {
+			position: absolute;
+			top: 50%;
+			z-index: 2;
+			display: grid;
+			place-items: center;
+			width: var(--card-nav-hit);
+			height: var(--card-nav-hit);
+			margin-top: calc(var(--card-nav-hit) / -2);
+			padding: 0;
+			border: 0;
+			border-radius: 50%;
+			background: none;
+			color: #fff;
+			filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5));
+			cursor: pointer;
+			opacity: 0;
+			pointer-events: none;
+			transition: opacity 0.2s;
+		}
+
+		.gallery__nav :global(.icon) {
+			width: var(--card-nav-icon);
+			height: var(--card-nav-icon);
+		}
+
+		.gallery__nav--prev {
+			left: var(--card-nav-inset);
+		}
+
+		.gallery__nav--next {
+			right: var(--card-nav-inset);
+		}
+
+		.gallery__nav:focus-visible {
+			outline: 2px solid #fff;
+			outline-offset: 0;
+			box-shadow: 0 0 0 4px var(--color-action);
+			opacity: 1;
+			pointer-events: auto;
+		}
+
+		.gallery__slide--main {
+			grid-row: 1 / -1;
+			grid-column: 2;
+			border-radius: 4px var(--radius-card) var(--radius-card) 4px;
+		}
+
+		.gallery__slide:not(.gallery__slide--main) {
+			grid-column: 1;
+		}
+
+		.gallery__slide:nth-child(2) {
+			border-top-left-radius: var(--radius-card);
+		}
+
+		.gallery__slide:nth-child(5) {
+			border-bottom-left-radius: var(--radius-card);
+		}
+
+		.gallery__open :global(img) {
+			transition: transform 0.4s ease;
+		}
+
+		.gallery__open:hover :global(img) {
+			transform: scale(1.03);
+		}
+
+		.gallery__dots {
+			display: none;
+		}
+	}
+
+	/* Below 768px the strip is a swipe carousel: no stacked photos or arrows on the first slide. */
+	@media (max-width: 767.98px) {
+		.gallery__stage,
+		.gallery__nav {
+			display: none;
+		}
+	}
+
+	@media (min-width: 768px) and (hover: hover) {
+		.gallery__main-dots {
+			opacity: 0;
+		}
+
+		.gallery__slide--main:hover .gallery__main-dots,
+		.gallery__slide--main:focus-within .gallery__main-dots {
+			opacity: 1;
+		}
+	}
+
+	@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+		.gallery__nav {
+			pointer-events: auto;
+		}
+
+		.gallery__slide--main:hover .gallery__nav,
+		.gallery__slide--main:focus-within .gallery__nav {
+			opacity: 1;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.gallery__open :global(img) {
+			transition: none;
+		}
+	}
+
+	/* ---------- Lightbox ---------- */
+	.lightbox {
+		width: 100vw;
+		max-width: none;
+		height: 100dvh;
+		max-height: none;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: #0c0f0e;
+		color: #fff;
+	}
+
+	.lightbox[open] {
+		display: grid;
+		grid-template-rows: auto minmax(0, 1fr) 40px;
+	}
+
+	.lightbox::backdrop {
+		background: #0c0f0e;
+	}
+
+	.lightbox__bar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: 8px 12px 8px 20px;
+	}
+
+	.lightbox__counter {
+		font-size: 14px;
+		font-weight: 600;
+	}
+
+	.lightbox__close {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background: none;
+		color: #fff;
+		cursor: pointer;
+	}
+
+	.lightbox__stage {
+		position: relative;
+		min-height: 0;
+	}
+
+	.lightbox__track {
+		display: flex;
+		height: 100%;
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scroll-snap-type: x mandatory;
+		scrollbar-width: none;
+	}
+
+	.lightbox__track::-webkit-scrollbar {
+		display: none;
+	}
+
+	.lightbox__slide {
+		display: grid;
+		place-items: center;
+		flex: 0 0 100%;
+		padding: 0 8px;
+		scroll-snap-align: start;
+		scroll-snap-stop: always;
+	}
+
+	.lightbox__slide :global(picture) {
+		display: contents;
+	}
+
+	.lightbox__slide :global(img) {
+		max-width: min(100%, 1200px);
+		max-height: 100%;
+		width: auto;
+		height: auto;
+		object-fit: contain;
+	}
+
+	/* Both arrows always show in the lightbox (no hover needed), except on touch screens: swipe. */
+	.lightbox__nav {
+		position: absolute;
+		top: 50%;
+		display: grid;
+		place-items: center;
+		width: 48px;
+		height: 48px;
+		margin-top: -24px;
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background: rgb(255 255 255 / 0.12);
+		color: #fff;
+		cursor: pointer;
+	}
+
+	.lightbox__nav:hover {
+		background: rgb(255 255 255 / 0.24);
+	}
+
+	.lightbox__nav--prev {
+		left: 16px;
+	}
+
+	.lightbox__nav--next {
+		right: 16px;
+	}
+
+	@media (hover: none) and (pointer: coarse) {
+		.lightbox__nav {
+			display: none;
+		}
+	}
+
+	.lightbox__dots {
+		position: static;
+		align-self: center;
+		justify-self: center;
+		transform: none;
+	}
+
+	.lightbox :focus-visible {
+		outline: 2px solid #fff;
+		outline-offset: 2px;
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.gallery__dots,
+		.lightbox__dots {
+			bottom: 11px;
+		}
+		.gallery__all {
+			right: 11px;
+			bottom: 11px;
+		}
+		.gallery {
+			gap: 14px;
+		}
+		.gallery__thumbs {
+			gap: 7px;
+		}
+		.gallery__thumbs li {
+			flex: 0 0 calc((100% - 22px) / 4);
+		}
+		.gallery__thumb.is-current::after {
+			inset: 0;
+		}
+		.gallery__main-dots {
+			left: 50%;
+			bottom: var(--card-dots-inset);
+			gap: var(--card-dot-gap);
+		}
+		.gallery__stage {
+			inset: 0;
+		}
+		.gallery__nav {
+			top: 50%;
+		}
+		.gallery__nav--prev {
+			left: var(--card-nav-inset);
+		}
+		.gallery__nav--next {
+			right: var(--card-nav-inset);
+		}
+		.lightbox[open] {
+			grid-template-rows: auto minmax(0, 1fr) 36px;
+		}
+		.lightbox__bar {
+			padding: 7px 11px 7px 18px;
+		}
+		.lightbox__counter {
+			font-size: 13px;
+			font-weight: 600;
+		}
+		.lightbox__close {
+			width: 40px;
+			height: 40px;
+			padding: 0;
+		}
+		.lightbox__track {
+			height: 100%;
+		}
+		.lightbox__slide {
+			flex: 0 0 100%;
+			padding: 0 7px;
+		}
+		.lightbox__slide :global(img) {
+			max-width: min(100%, 1080px);
+			max-height: 100%;
+			width: auto;
+			height: auto;
+		}
+		.lightbox__nav {
+			top: 50%;
+			width: 44px;
+			height: 44px;
+			margin-top: -22px;
+			padding: 0;
+		}
+		.lightbox__nav--prev {
+			left: 14px;
+		}
+		.lightbox__nav--next {
+			right: 14px;
+		}
+	}
+</style>
+
+<script>
+	import { loopCarousel, type LoopCarousel } from '../../lib/carousel';
+
+	for (const gallery of document.querySelectorAll<HTMLElement>('[data-gallery]')) {
+		const dialog = gallery.nextElementSibling as HTMLDialogElement;
+		const counter = dialog.querySelector<HTMLElement>('[data-counter]')!;
+		const total = Number(counter.dataset.total);
+
+		// Phones: the strip is a looping carousel. It starts the first time the page is narrow.
+		const narrow = window.matchMedia('(max-width: 767.98px)');
+		let inline: LoopCarousel | null = null;
+		const startInline = () => {
+			if (inline || !narrow.matches) return;
+			inline = loopCarousel({
+				track: gallery.querySelector<HTMLElement>('[data-gallery-track]')!,
+				dots: [...gallery.querySelectorAll<HTMLElement>('.gallery__dot')],
+			});
+		};
+		startInline();
+		narrow.addEventListener('change', startInline);
+
+		// Lightbox: started on first open, once it has a size.
+		let box: LoopCarousel | null = null;
+		let opener: HTMLElement | null = null;
+
+		const open = (index: number, from: HTMLElement) => {
+			opener = from;
+			dialog.showModal();
+			box ??= loopCarousel({
+				track: dialog.querySelector<HTMLElement>('[data-lightbox-track]')!,
+				prev: dialog.querySelector<HTMLElement>('[data-prev]'),
+				next: dialog.querySelector<HTMLElement>('[data-next]'),
+				dots: [...dialog.querySelectorAll<HTMLElement>('.lightbox__dot')],
+				onChange: (i) => (counter.textContent = `${i + 1} / ${total}`),
+			});
+			box.show(index);
+			dialog.querySelector<HTMLElement>('[data-close]')!.focus();
+		};
+
+		// From 768px: the big photo shows photo `current`; arrows and thumbnails change it.
+		const wide = window.matchMedia('(min-width: 768px)');
+		const main = gallery.querySelector<HTMLElement>('.gallery__slide--main')!;
+		const first = main.querySelector<HTMLElement>('.gallery__open:not([data-stage])')!;
+		const stages = [...main.querySelectorAll<HTMLElement>('[data-stage]')];
+		const strip = gallery.querySelector<HTMLElement>('[data-thumbs]')!;
+		const thumbs = [...strip.querySelectorAll<HTMLElement>('[data-thumb]')];
+		const mainDots = [...main.querySelectorAll<HTMLElement>('.gallery__main-dot')];
+		const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+		let current = 0;
+		// Scroll the strip (only the strip) so this thumbnail is fully in view.
+		const revealThumb = (i: number) => {
+			const item = thumbs[i].parentElement!;
+			const top = item.offsetTop;
+			const bottom = top + item.offsetHeight;
+			const behavior: ScrollBehavior = reduceMotion.matches ? 'auto' : 'smooth';
+			if (top < strip.scrollTop) strip.scrollTo({ top, behavior });
+			else if (bottom > strip.scrollTop + strip.clientHeight) strip.scrollTo({ top: bottom - strip.clientHeight, behavior });
+		};
+		const warmStage = (i: number) => {
+			const img = stages[i - 1]?.querySelector('img');
+			if (img) img.loading = 'eager';
+		};
+		const showMain = (index: number) => {
+			current = (index + total) % total;
+			const focused = main.contains(document.activeElement) && !(document.activeElement as HTMLElement).dataset.mainStep;
+			first.hidden = current !== 0;
+			stages.forEach((stage, k) => (stage.hidden = k + 1 !== current));
+			thumbs.forEach((thumb, k) => {
+				thumb.classList.toggle('is-current', k === current);
+				if (k === current) thumb.setAttribute('aria-current', 'true');
+				else thumb.removeAttribute('aria-current');
+			});
+			mainDots.forEach((dot, k) => dot.classList.toggle('is-active', k === current));
+			revealThumb(current);
+			warmStage(current);
+			warmStage((current + 1) % total);
+			if (focused) (current === 0 ? first : stages[current - 1]).focus();
+		};
+		main.addEventListener('pointerenter', () => warmStage(1), { once: true });
+		for (const arrow of main.querySelectorAll<HTMLElement>('[data-main-step]')) {
+			arrow.addEventListener('click', (event) => {
+				event.stopPropagation();
+				showMain(current + Number(arrow.dataset.mainStep));
+			});
+		}
+
+		gallery.addEventListener('click', (event) => {
+			const thumb = (event.target as Element).closest<HTMLElement>('[data-thumb]');
+			if (thumb) return showMain(Number(thumb.dataset.thumb));
+			const button = (event.target as Element).closest<HTMLElement>('[data-open]');
+			if (!button) return;
+			const index = Number(button.dataset.open);
+			// "All photos" opens on the photo shown. On phones a copy of the first photo sits at each
+			// end of the strip: data-open always holds the real index.
+			open(button.classList.contains('gallery__all') && wide.matches ? current : index, button);
+		});
+
+		dialog.querySelector('[data-close]')!.addEventListener('click', () => dialog.close());
+		// Esc closes the dialog natively; the arrow keys move through the photos.
+		dialog.addEventListener('keydown', (event) => {
+			if (event.key === 'ArrowLeft') box?.go(-1);
+			if (event.key === 'ArrowRight') box?.go(1);
+			// Keep Tab inside the lightbox (a modal dialog alone lets focus reach the browser UI).
+			if (event.key === 'Tab') {
+				const focusable = [...dialog.querySelectorAll<HTMLElement>('button, a[href], [tabindex]:not([tabindex="-1"])')].filter((el) => !el.hidden && el.offsetParent !== null && el.tabIndex >= 0);
+				const first = focusable[0];
+				const last = focusable[focusable.length - 1];
+				if (!first) return;
+				if (event.shiftKey && document.activeElement === first) {
+					event.preventDefault();
+					last.focus();
+				} else if (!event.shiftKey && document.activeElement === last) {
+					event.preventDefault();
+					first.focus();
+				}
+			}
+		});
+		// A click on the dark area around the photo closes too.
+		dialog.addEventListener('click', (event) => {
+			const target = event.target as Element;
+			if (target.classList.contains('lightbox__slide') || target === dialog) dialog.close();
+		});
+		dialog.addEventListener('close', () => {
+			// Back to the photo that opened it (the real one, not a carousel copy).
+			const back = opener?.closest('[data-clone]') ? gallery.querySelector<HTMLElement>(`[data-open="${opener.dataset.open}"]:not([data-clone] *)`) : opener;
+			back?.focus({ preventScroll: true });
+		});
+	}
+</script>

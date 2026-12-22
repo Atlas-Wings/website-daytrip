@@ -1,0 +1,213 @@
+---
+import TripCard from '../ui/TripCard.astro';
+import type { Trip } from '../../data/types';
+import { articlePageCopy as copy } from '../../data/sample/articles';
+
+// A sideways row of trip cards (each with its own photo carousel). Scroll-snap, so touch swipe is
+// native; with a mouse, two round arrows in the heading row page through it.
+interface Props {
+	id: string;
+	title: string;
+	trips: Trip[];
+}
+
+const { id, title, trips } = Astro.props;
+---
+
+<section class="container section below-fold row" aria-labelledby={id} data-trip-row>
+	<div class="row__bar">
+		<h2 id={id}>{title}</h2>
+		<div class="row__arrows" hidden>
+			<button class="row__arrow" type="button" aria-label={copy.prev} aria-controls={`${id}-list`} data-step="-1" disabled>
+				<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M12.5 4.5 7 10l5.5 5.5" /></svg>
+			</button>
+			<button class="row__arrow" type="button" aria-label={copy.next} aria-controls={`${id}-list`} data-step="1">
+				<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M7.5 4.5 13 10l-5.5 5.5" /></svg>
+			</button>
+		</div>
+	</div>
+	<ul class="row__list" id={`${id}-list`} data-row-list>
+		{
+			trips.map((trip) => (
+				<li>
+					<TripCard trip={trip} />
+				</li>
+			))
+		}
+	</ul>
+</section>
+
+<style>
+	.row__bar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		margin-bottom: 20px;
+	}
+
+	h2 {
+		font: 700 28px/1.15 var(--font-sans);
+		letter-spacing: -0.02em;
+	}
+
+	.row__arrows {
+		display: none;
+		gap: 8px;
+	}
+
+	/* Mouse only: touch screens swipe. */
+	@media (hover: hover) and (pointer: fine) {
+		.row__arrows:not([hidden]) {
+			display: flex;
+		}
+	}
+
+	.row__arrow {
+		display: grid;
+		place-items: center;
+		width: 36px;
+		height: 36px;
+		padding: 0;
+		border: 1px solid var(--color-border);
+		border-radius: 50%;
+		background: var(--color-bg);
+		color: var(--color-text);
+		cursor: pointer;
+		transition: background-color 0.15s, opacity 0.15s;
+	}
+
+	.row__arrow:hover:not(:disabled) {
+		background: var(--color-surface);
+	}
+
+	.row__arrow:disabled {
+		opacity: 0.35;
+		cursor: default;
+	}
+
+	.row__arrow svg {
+		width: 18px;
+		height: 18px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	/* Phones show one card and a peek of the next; then 2, 3 and 4 across. The focus ring of a card
+	   (4px outside it) stays inside the scroller's padding. */
+	.row__list {
+		--per-view: 1.15;
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: calc((100% - (var(--per-view) - 1) * var(--card-gap)) / var(--per-view));
+		gap: var(--card-gap);
+		margin: -8px;
+		padding: 8px;
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scroll-snap-type: x mandatory;
+		scroll-padding-inline: 8px;
+		scrollbar-width: none;
+		list-style: none;
+	}
+
+	.row__list::-webkit-scrollbar {
+		display: none;
+	}
+
+	.row__list > li {
+		display: flex;
+		scroll-snap-align: start;
+	}
+
+	.row__list > li > :global(*) {
+		flex: 1;
+	}
+
+	@media (min-width: 640px) {
+		.row__list {
+			--per-view: 2;
+		}
+	}
+
+	@media (min-width: 900px) {
+		.row__list {
+			--per-view: 3;
+		}
+	}
+
+	@media (min-width: 1080px) {
+		.row__list {
+			--per-view: 4;
+		}
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.row__list {
+			scroll-behavior: smooth;
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.row__bar {
+			gap: 11px;
+			margin-bottom: 18px;
+		}
+		h2 {
+			font: 700 25px/1.15 var(--font-sans);
+		}
+		.row__arrows {
+			gap: 7px;
+		}
+		.row__arrow {
+			width: 32px;
+			height: 32px;
+		}
+		.row__arrow svg {
+			width: 16px;
+			height: 16px;
+		}
+		.row__list {
+			gap: var(--card-gap);
+			margin: -7px;
+			padding: 7px;
+			scroll-padding-inline: 7px;
+		}
+		.row__list > li {
+			scroll-snap-align: start;
+		}
+	}
+	@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+		.row__list {
+			scroll-behavior: smooth;
+		}
+	}
+</style>
+
+<script>
+	for (const row of document.querySelectorAll<HTMLElement>('[data-trip-row]')) {
+		const list = row.querySelector<HTMLElement>('[data-row-list]')!;
+		const arrows = row.querySelector<HTMLElement>('.row__arrows')!;
+		const [prev, next] = [...arrows.querySelectorAll<HTMLButtonElement>('[data-step]')];
+
+		const update = () => {
+			const max = list.scrollWidth - list.clientWidth;
+			arrows.hidden = max <= 1;
+			prev.disabled = list.scrollLeft <= 1;
+			next.disabled = list.scrollLeft >= max - 1;
+		};
+
+		for (const button of [prev, next]) {
+			button.addEventListener('click', () => {
+				list.scrollBy({ left: Number(button.dataset.step) * list.clientWidth });
+			});
+		}
+		list.addEventListener('scroll', update, { passive: true });
+		new ResizeObserver(update).observe(list);
+	}
+</script>

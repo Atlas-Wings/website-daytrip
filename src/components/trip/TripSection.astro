@@ -1,0 +1,41 @@
+---
+// One content section of the trip page: an H2 and its content, split from the previous section
+// by a thin line.
+interface Props {
+	id: string;
+	title: string;
+	class?: string;
+}
+
+const { id, title, class: className } = Astro.props;
+---
+
+<section class:list={['trip-section', className]} aria-labelledby={id}>
+	<h2 id={id}>{title}</h2>
+	<slot />
+</section>
+
+<style>
+	.trip-section {
+		padding-block: var(--trip-section-pad);
+		border-top: 1px solid var(--color-border);
+		scroll-margin-top: calc(var(--header-height) + 16px);
+	}
+
+	h2 {
+		margin-bottom: 16px;
+		font: 700 var(--trip-h2) / 1.25 var(--font-sans);
+		letter-spacing: -0.01em;
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.trip-section {
+			scroll-margin-top: calc(var(--header-height) + 14px);
+		}
+		h2 {
+			margin-bottom: 14px;
+		}
+	}
+</style>

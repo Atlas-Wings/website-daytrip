@@ -1,0 +1,575 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../trip/Breadcrumbs.astro';
+import TripFaq from '../trip/TripFaq.astro';
+import FilterTab from '../ui/FilterTab.astro';
+import TripCard from '../ui/TripCard.astro';
+import PopularLinks from '../home/PopularLinks.astro';
+import RichText from '../blog/RichText.astro';
+import HubJsonLd from './HubJsonLd.astro';
+import type { Hub, NavLink } from '../../data/types';
+import { hubLinks, homeHref } from '../../data/navigation';
+import { tripsIn } from '../../data/sample/catalog';
+import { hubPageCopy as copy } from '../../data/sample/hubs';
+
+// One template for the category hubs (day trips, activities, desert tours). Every card is in the
+// HTML in the "Recommended" order; the filter tabs and the sort only show, hide and reorder them
+// in the browser. Past `pageSize` cards a "Show more" link (?page=2) reveals the next page.
+interface Props {
+	hub: Hub;
+}
+
+const { hub } = Astro.props;
+const hubLink = { 'day-trips': hubLinks.dayTrips, activities: hubLinks.activities, tours: hubLinks.tours, transfers: hubLinks.transfers }[hub.category];
+const path = hubLink.href;
+const crumbs: NavLink[] = [{ label: 'Home', href: homeHref }, { label: hub.label, href: path }];
+const trips = tripsIn(hub.category);
+const themes = hub.themes.filter((theme) => trips.some((t) => t.theme === theme.slug));
+const pageSize = copy.pageSize;
+---
+
+<BaseLayout title={hub.seo.title} description={hub.seo.description} lang="en" canonicalPath={path}>
+	<HubJsonLd slot="head" hub={hub} crumbs={crumbs} trips={trips} />
+
+	<div class="container hub">
+		<Breadcrumbs items={crumbs} />
+		<h1>{hub.title}</h1>
+		<p class="hub__intro">{hub.intro}</p>
+
+		<nav class="hub__dest" aria-labelledby="hub-dest">
+			<span id="hub-dest" class="hub__dest-label">{copy.destinations}</span>
+			<ul>
+				{
+					hub.destinations.map((d) => (
+						<li>
+							<a class="chip" href={d.href}>
+								{d.label}
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</nav>
+
+		<div class="hub__bar" data-hub-bar>
+			<div class="hub__tabs" role="group" aria-label={copy.filterLabel}>
+				<FilterTab active aria-pressed="true" data-theme="">{copy.all}</FilterTab>
+				{
+					themes.map((theme) => (
+						<FilterTab aria-pressed="false" data-theme={theme.slug}>
+							{theme.label}
+						</FilterTab>
+					))
+				}
+			</div>
+			<div class="hub__tools">
+				<p class="hub__count" aria-live="polite" data-count>{copy.results(trips.length)}</p>
+				<label class="hub__sort">
+					<span class="sr-only">{copy.sortLabel}</span>
+					<select data-sort>
+						{copy.sort.map((option) => <option value={option.value}>{option.label}</option>)}
+					</select>
+					<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 7.5l5 5 5-5" /></svg>
+				</label>
+			</div>
+		</div>
+
+		<ul class="hub__grid" data-hub-grid>
+			{
+				trips.map((trip, i) => (
+					<li data-theme={trip.theme ?? ''} data-price={trip.priceFrom} data-hours={trip.durationHours ?? 0} data-order={i} hidden={i >= pageSize}>
+						<TripCard trip={trip} />
+					</li>
+				))
+			}
+		</ul>
+
+		<p class="hub__more" hidden={trips.length <= pageSize} data-more-wrap>
+			<a class="hub__more-link" href="?page=2" data-more>
+				{copy.showMore}
+			</a>
+		</p>
+		<p class="hub__empty" hidden data-empty>No trips match this filter yet.</p>
+	</div>
+
+	<section class="container section below-fold hub-text" aria-labelledby="hub-text">
+		<div class="hub-text__inner">
+			<h2 id="hub-text">{hub.text.heading}</h2>
+			<div class="prose">
+				<RichText paragraphs={hub.text.paragraphs} />
+			</div>
+			<div class="hub-faq">
+				<TripFaq items={hub.faq} title={copy.faq} />
+			</div>
+		</div>
+	</section>
+
+	<PopularLinks />
+</BaseLayout>
+
+<style>
+	h1 {
+		margin-top: 4px;
+		font: 800 clamp(28px, 2vw + 20px, 40px) / 1.15 var(--font-sans);
+		letter-spacing: -0.02em;
+		color: var(--color-ink-green);
+	}
+
+	.hub__intro {
+		max-width: 68ch;
+		margin-top: 10px;
+		font-size: 16px;
+		line-height: 1.55;
+		color: var(--color-text-muted);
+	}
+
+	/* "Top destinations": a label and small pill links, scrolling sideways on phones. */
+	.hub__dest {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		margin-top: 20px;
+	}
+
+	.hub__dest-label {
+		flex: none;
+		font-size: 13px;
+		font-weight: 600;
+		color: var(--color-text-muted);
+	}
+
+	.hub__dest ul {
+		display: flex;
+		gap: 8px;
+		margin: -3px;
+		padding: 3px;
+		overflow-x: auto;
+		scrollbar-width: none;
+		list-style: none;
+	}
+
+	.hub__dest ul::-webkit-scrollbar {
+		display: none;
+	}
+
+	.chip {
+		display: inline-block;
+		padding: 6px 14px;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-pill);
+		font-size: 13px;
+		font-weight: 500;
+		white-space: nowrap;
+		transition: border-color 0.15s, background-color 0.15s;
+	}
+
+	.chip:hover {
+		border-color: var(--color-action);
+		background: var(--color-surface-mint);
+	}
+
+	/* Filter tabs on the left; results count and sort on the right (under the tabs on phones). */
+	.hub__bar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px 24px;
+		margin: 24px 0 20px;
+		padding-bottom: 8px;
+		border-bottom: 1px solid var(--color-border);
+	}
+
+	.hub__tabs {
+		display: flex;
+		gap: 24px;
+		max-width: 100%;
+		margin: -3px;
+		padding: 3px 3px 6px;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.hub__tabs::-webkit-scrollbar {
+		display: none;
+	}
+
+	.hub__tools {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
+		flex: 1 0 auto;
+	}
+
+	@media (min-width: 768px) {
+		.hub__tools {
+			flex: none;
+		}
+	}
+
+	.hub__count {
+		font-size: 14px;
+		color: var(--color-text-muted);
+		white-space: nowrap;
+	}
+
+	.hub__sort {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+	}
+
+	.hub__sort select {
+		appearance: none;
+		height: var(--control-height-sm);
+		padding: 0 36px 0 14px;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-pill);
+		background: var(--color-bg);
+		color: var(--color-text);
+		font: 500 14px var(--font-sans);
+		cursor: pointer;
+	}
+
+	.hub__sort select:hover {
+		border-color: var(--color-text-muted);
+	}
+
+	.hub__sort svg {
+		position: absolute;
+		right: 12px;
+		width: 16px;
+		height: 16px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.8;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		pointer-events: none;
+	}
+
+	/* Two per row on phones (the home page's scaled-down card), then 3 and 4. */
+	.hub__grid {
+		--card-title-size: 14px;
+		--card-title-leading: 19px;
+		--card-meta-size: 11.5px;
+		--card-price-size: 13px;
+		--card-heart-size: 30px;
+		--card-heart-icon: 15px;
+		--card-inset: 8px;
+		--photo-badge-size: 10px;
+		--photo-badge-leading: 14px;
+		--photo-badge-padding: 2px 6px;
+
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 24px 12px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.hub__grid > li {
+		display: flex;
+	}
+
+	.hub__grid > li[hidden] {
+		display: none;
+	}
+
+	.hub__grid > li > :global(*) {
+		flex: 1;
+		min-width: 0;
+	}
+
+	@media (max-width: 639px) {
+		/* The rating's review count does not fit beside the type line on a half-width card. */
+		.hub__grid :global(.trip-card__count) {
+			display: none;
+		}
+
+		.hub__grid :global(.trip-card__body) {
+			gap: 3px;
+			padding-top: 8px;
+		}
+
+		/* As on the home page: one photo per small card, no photo carousel. */
+		.hub__grid :global(.trip-card__track) {
+			overflow-x: hidden;
+		}
+
+		.hub__grid :global(.trip-card__dots),
+		.hub__grid :global(.trip-card__nav) {
+			display: none;
+		}
+	}
+
+	@media (min-width: 640px) {
+		.hub__grid {
+			--card-title-size: 17px;
+			--card-title-leading: 23px;
+			--card-meta-size: 13px;
+			--card-price-size: 15px;
+			--card-heart-size: 36px;
+			--card-heart-icon: 18px;
+			--card-inset: 10px;
+			--photo-badge-size: 11px;
+			--photo-badge-leading: 16px;
+			--photo-badge-padding: 3px 8px;
+			gap: 32px var(--card-gap);
+		}
+	}
+
+	@media (min-width: 900px) {
+		.hub__grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	@media (min-width: 1080px) {
+		.hub__grid {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+
+	.hub__more {
+		display: flex;
+		justify-content: center;
+		margin-top: 32px;
+	}
+
+	.hub__more[hidden],
+	.hub__empty[hidden] {
+		display: none;
+	}
+
+	.hub__more-link {
+		display: inline-flex;
+		align-items: center;
+		padding: 12px 24px;
+		border-radius: var(--radius-pill);
+		box-shadow: inset 0 0 0 1.5px var(--color-action);
+		color: var(--color-action);
+		font-weight: 600;
+		font-size: 15px;
+	}
+
+	.hub__more-link:hover {
+		background: var(--color-surface-mint);
+	}
+
+	.hub__empty {
+		padding: 32px 0;
+		color: var(--color-text-muted);
+	}
+
+	/* SEO text and FAQ: one reading column. */
+	.hub-text__inner {
+		max-width: var(--article-body);
+	}
+
+	.hub-text h2 {
+		font: 700 28px/1.15 var(--font-sans);
+		letter-spacing: -0.02em;
+	}
+
+	.prose {
+		font-size: 16px;
+		line-height: 1.7;
+	}
+
+	.prose :global(p) {
+		margin-top: 12px;
+	}
+
+	.prose :global(a) {
+		color: var(--color-action);
+		font-weight: 600;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	.hub-faq {
+		margin-top: 40px;
+	}
+
+	/* The FAQ's own section line and top padding are not needed under the text. */
+	.hub-faq :global(.trip-section) {
+		padding-bottom: 0;
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		h1 {
+			font: 800 clamp(25px, 2vw + 18px, 36px) / 1.15 var(--font-sans);
+		}
+		.hub__intro {
+			margin-top: 9px;
+			font-size: 14px;
+			line-height: 1.55;
+		}
+		.hub__dest {
+			gap: 11px;
+			margin-top: 18px;
+		}
+		.hub__dest-label {
+			font-size: 12px;
+			font-weight: 600;
+		}
+		.hub__dest ul {
+			gap: 7px;
+			margin: -3px;
+		}
+		.chip {
+			padding: 5px 13px;
+			font-size: 12px;
+			font-weight: 500;
+		}
+		.hub__bar {
+			gap: 7px 22px;
+			margin: 22px 0 18px;
+			padding-bottom: 7px;
+		}
+		.hub__tabs {
+			gap: 22px;
+			margin: -3px;
+			padding: 3px 3px 5px;
+		}
+		.hub__tools {
+			gap: 14px;
+		}
+		.hub__count {
+			font-size: 13px;
+		}
+		.hub__sort select {
+			padding: 0 32px 0 13px;
+			font: 500 13px var(--font-sans);
+		}
+		.hub__sort svg {
+			right: 11px;
+			width: 14px;
+			height: 14px;
+		}
+		.hub__grid {
+			--card-title-size: 13px;
+			--card-title-leading: 17px;
+			--card-meta-size: 10.5px;
+			--card-price-size: 12px;
+			--card-heart-size: 27px;
+			--card-heart-icon: 14px;
+			--card-inset: 7px;
+			--photo-badge-size: 9px;
+			--photo-badge-leading: 13px;
+			--photo-badge-padding: 2px 5px;
+			gap: 22px 11px;
+			margin: 0;
+			padding: 0;
+			--card-title-size: 15px;
+			--card-title-leading: 21px;
+			--card-meta-size: 12px;
+			--card-price-size: 14px;
+			--card-heart-size: 32px;
+			--card-heart-icon: 16px;
+			--card-inset: 9px;
+			--photo-badge-size: 10px;
+			--photo-badge-leading: 14px;
+			--photo-badge-padding: 3px 7px;
+			gap: 28px var(--card-gap);
+		}
+		.hub__more {
+			margin-top: 28px;
+		}
+		.hub__more-link {
+			padding: 11px 22px;
+			font-weight: 600;
+			font-size: 14px;
+		}
+		.hub__empty {
+			padding: 28px 0;
+		}
+		.hub-text h2 {
+			font: 700 25px/1.15 var(--font-sans);
+		}
+		.prose {
+			font-size: 14px;
+			line-height: 1.7;
+		}
+		.prose :global(p) {
+			margin-top: 11px;
+		}
+		.prose :global(a) {
+			font-weight: 600;
+		}
+		.hub-faq {
+			margin-top: 36px;
+		}
+		.hub-faq :global(.trip-section) {
+			padding-bottom: 0;
+		}
+	}
+</style>
+
+<script>
+	// Filter, sort and "Show more". Every card stays in the HTML; this only hides and reorders them.
+	for (const bar of document.querySelectorAll<HTMLElement>('[data-hub-bar]')) {
+		const root = bar.parentElement!;
+		const grid = root.querySelector<HTMLElement>('[data-hub-grid]')!;
+		const items = [...grid.children] as HTMLElement[];
+		const tabs = [...bar.querySelectorAll<HTMLButtonElement>('[data-theme]')];
+		const sort = bar.querySelector<HTMLSelectElement>('[data-sort]')!;
+		const count = bar.querySelector<HTMLElement>('[data-count]')!;
+		const moreWrap = root.querySelector<HTMLElement>('[data-more-wrap]')!;
+		const more = root.querySelector<HTMLAnchorElement>('[data-more]')!;
+		const empty = root.querySelector<HTMLElement>('[data-empty]')!;
+		const pageSize = 12;
+		const template = count.textContent ?? '';
+		const label = (n: number) => template.replace(/^\d+/, String(n)).replace(/results?$/, n === 1 ? 'result' : 'results');
+
+		let theme = '';
+		let page = Math.max(1, Number(new URLSearchParams(location.search).get('page')) || 1);
+
+		const render = () => {
+			const key = sort.value;
+			const sorted = [...items].sort((a, b) => {
+				const by = (el: HTMLElement) =>
+					key === 'price' ? Number(el.dataset.price) : key === 'duration' ? Number(el.dataset.hours) : Number(el.dataset.order);
+				return by(a) - by(b) || Number(a.dataset.order) - Number(b.dataset.order);
+			});
+			const matching = sorted.filter((el) => !theme || el.dataset.theme === theme);
+			const shown = page * pageSize;
+			for (const el of sorted) grid.append(el);
+			for (const el of items) el.hidden = true;
+			matching.forEach((el, i) => (el.hidden = i >= shown));
+			count.textContent = label(matching.length);
+			moreWrap.hidden = matching.length <= shown;
+			more.href = `?page=${page + 1}`;
+			empty.hidden = matching.length > 0;
+		};
+
+		for (const tab of tabs) {
+			tab.addEventListener('click', () => {
+				theme = tab.dataset.theme ?? '';
+				page = 1;
+				for (const t of tabs) {
+					const on = t === tab;
+					t.classList.toggle('filter-tab--active', on);
+					t.setAttribute('aria-pressed', String(on));
+				}
+				render();
+			});
+		}
+		sort.addEventListener('change', () => {
+			page = 1;
+			render();
+		});
+		more.addEventListener('click', (event) => {
+			event.preventDefault();
+			page += 1;
+			history.replaceState(null, '', `?page=${page}`);
+			render();
+		});
+		if (page > 1) render();
+	}
+</script>

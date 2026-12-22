@@ -1,0 +1,405 @@
+/*
+ * Design tokens, taken from the approved home mockup (docs/brand/home.html).
+ * Brand green #008768 is for the logo, icons and large accents only:
+ * white text on it is exactly 4.5:1, too tight. Buttons and links use --color-action.
+ */
+:root {
+	/* Brand */
+	--color-brand-primary: #008768;
+	--color-brand-accent: #7fe0be; /* "Trip" in the logo, stars and prices over photos */
+
+	/* Actions (buttons, links, active pill) */
+	--color-action: #00704f; /* white text 6.12:1 */
+	--color-action-hover: #005a40;
+	--color-on-action: #ffffff;
+
+	/* Text */
+	--color-text: #141b19; /* 17.49:1 on white */
+	--color-text-muted: #56615d; /* 6.43:1 on white, 5.74:1 on mint */
+	--color-text-on-deep-muted: #c9ebdd; /* 9.50:1 on deep */
+
+	/* Surfaces */
+	--color-bg: #ffffff;
+	--color-surface: #f4f6f5;
+	--color-surface-mint: #e7f5f0;
+	--color-surface-lavender: #f1eefa;
+	--color-surface-deep: #0b3d32; /* white text 12.15:1 */
+	--color-border: #e1e6e4;
+	--color-scrollbar: #a7b0ad; /* muted ink, scrollbar thumb */
+	--color-scrollbar-hover: #56615d;
+	--color-icon-muted: #87918d; /* plain decorative icons (search bar) */
+
+	/* Typography */
+	--font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+	/* Spacing */
+	--space-gutter: 16px;
+	--space-gutter-lg: 64px;
+	--space-section: 56px;
+	--space-section-lg: 96px;
+	--hero-inset: 12px;
+	--hero-inset-lg: 20px;
+	--header-height-sm: 56px; /* phones */
+	--header-height: 64px; /* ≥900px */
+	--header-slide: 200ms; /* headroom: hide/show slide */
+	--logo-height: 28px; /* header logo mark */
+	--control-height-sm: 36px; /* compact header controls */
+	--control-height: 44px; /* search fields and button */
+	/* Hero minimum height: phones, then desktop (≥900px). */
+	--hero-min-height: 548px;
+	--hero-min-height-lg: 554px;
+	--hero-pad-y: 32px;
+	/* Trust row drawings (square slots, kept even before the files arrive), each on a pastel
+	   "motion" shape (trust-shape-1 to -4; colours inside the files) set down-right of the
+	   drawing's centre, like a hand-drawn highlight. */
+	--trust-art: 48px; /* phones */
+	--trust-art-lg: 56px; /* ≥900px */
+	--trust-shape: 38px; /* was 44px under a 64px drawing, scaled with it */
+	--trust-shape-shift-x: 7px;
+	--trust-shape-shift-y: 3.5px;
+	--trust-max: 1280px; /* content width, ≥900px */
+	/* Equal visible gaps above and below the row (measured on the ink: hero edge to the top of the
+	   drawings, last line of text to the next heading): 51px on phones, 86px on desktop.
+	   The pull eats into the next section's own top padding (56 / 96px), which isn't changed. */
+	--trust-pad-top: 48px;
+	--trust-pad-top-lg: 83px;
+	--trust-pull: -11.3px;
+	--trust-pull-lg: -18.8px;
+	--trust-row-gap: 28px; /* between stacked items, phones */
+	--trust-art-gap: 12px; /* drawing to title */
+	--trust-title-size: 16px;
+	--trust-title-leading: 22px;
+	--trust-title-gap: 4px; /* title to text */
+	--trust-text-size: 14px;
+	--trust-text-leading: 20px;
+	/* Promo band (deposit): full-bleed, text one side, illustration the other. */
+	--promo-min-height: 360px; /* ≥900px */
+	--promo-pad-y: 40px; /* phones: height is auto */
+	--promo-pad-y-lg: 48px;
+	--promo-art-ratio: 4 / 3; /* illustration slot, reserved before the file arrives */
+	--promo-art-max: 352px; /* 352 × 264: with 48px padding the band is exactly 360px */
+	--promo-art-max-sm: 220px;
+	--promo-art-max-large: 480px; /* Band artSize="large": 480 × 360, the band grows to fit */
+	--promo-art-max-large-sm: 320px;
+
+	/* Why us: content between two portrait drawings standing on one baseline (a street). */
+	--why-art: 300px; /* each drawing at 1440; columns shrink in proportion below that */
+	--why-content: 600px; /* room for the 2 × 2 reason cards */
+	--why-content-min: 420px; /* narrower than this and the drawings move below the content */
+	--why-gap: 24px;
+	--why-art-pair: 300px; /* tablet/phone: each drawing of the pair under the content, at most */
+	--why-card-pad: 20px;
+	--why-card-gap: 16px;
+	--why-spot-gap: 12px; /* spot drawing to title */
+	/* Why us sits on the page background; its visible gaps above and below are about 40% tighter
+	   than a section's and equal. The pull moves the next section up. */
+	--why-space-top: 31px;
+	--why-space-top-lg: 52px;
+	--why-pull: -26.7px;
+	--why-pull-lg: -36px;
+
+	/* Where we go: destination tabs (left) and a small photo stack (right) from 900px; photos on
+	   top below that. */
+	--wwg-max: 1280px; /* content width, ≥900px */
+	--wwg-stack: 360px; /* front photo width (≥900px) */
+	--wwg-stack-md: 300px; /* 600–899px */
+	--wwg-stack-sm: 260px; /* phones (at most 64vw) */
+	--wwg-stack-ratio: 4 / 5;
+	--wwg-fade: 300ms; /* photo crossfade */
+	--wwg-flight: 300px; /* flight drawing width (≥900px) */
+	--wwg-tab-arrow: 32px; /* round chevron that scrolls the tabs (mouse only) */
+	--wwg-dome-reach: 760px; /* smallest radius of the photo dome (DomeGallery reads it) */
+	--wwg-dome-open-w: 360px; /* a photo opened from the dome */
+	--wwg-dome-open-h: 450px;
+
+	/* Airport transfer band: evens out the visible gap to the next section heading. */
+	--transfer-pull: -5px;
+	--transfer-pull-lg: -8px;
+
+	/* Popular links ("Things to do from Marrakech"): inline lists split by thin bars. */
+	--popular-max: var(--content-narrow); /* content width, centred */
+	--popular-title-size: 22px;
+	--popular-title-gap: 12px;
+	--popular-link-size: 15px;
+	--popular-row: 32px; /* line pitch between wrapped rows */
+	--popular-group-gap: 32px;
+	--popular-divider: #c5ccc9;
+	--popular-divider-height: 14px;
+	--popular-divider-space: 12px; /* each side of the bar */
+
+	/* Tick list: hand-drawn ticks, centred on each item's first line. */
+	--tick-size: 20px;
+	--tick-leading: 22px;
+	--tick-text-gap: 10px;
+	--tick-list-gap: 8px;
+	/* Hero slideshow controls: tiny visuals, 24px-tall hit areas. */
+	--hero-fade: 800ms;
+	--hero-interval: 4000ms; /* time on each slide; the active dot fills over it */
+	--hero-dot: 6px;
+	--hero-dot-active: 18px;
+	--hero-dot-gap: 4px; /* between visible dots */
+	--hero-control-hit: 24px;
+	--hero-toggle-ring: 22px; /* circle around the pause/play icon */
+	--hero-control-icon: 10px;
+	--hero-control-inset: 6px; /* from the hero's bottom and right edges */
+	--container-max: 1440px;
+	--content-narrow: 1024px; /* narrower content, centred: popular links, deposit band */
+
+	/* Radius */
+	--radius-block: 32px;
+	--radius-card: 8px; /* Viator card image radius (10 image px / 1.25) */
+	--radius-pill: 9999px;
+	/* Trip cards, measured from Viator (image px / 1.25). */
+	--card-gap: 20px;
+	--card-title-size: 17px;
+	--card-title-leading: 23px;
+	--card-meta-size: 13px; /* type · duration, rating, free cancellation */
+	--card-price-size: 15px;
+	--card-heart-size: 36px;
+	--card-heart-icon: 18px;
+	/* PhotoBadge: dark pill over a photo (guide views, trip card badge). */
+	--photo-badge-bg: rgb(0 0 0 / 0.55);
+	--photo-badge-size: 11px;
+	--photo-badge-leading: 16px;
+	--photo-badge-padding: 3px 8px;
+	--photo-badge-gap: 4px;
+	--photo-badge-icon: 12px;
+	--card-inset: 10px; /* heart and badge, from the photo corner */
+	/* Trip card photo carousel. */
+	--card-nav-icon: 28px; /* bare white chevron */
+	--card-nav-hit: 36px;
+	--card-nav-inset: 4px; /* from the photo's side edges */
+	--card-dot: 6px; /* same size as the hero dots */
+	--card-dot-gap: 5px;
+	--card-dots-inset: 10px; /* from the photo's bottom edge */
+	--card-shade: rgb(0 0 0 / 0.1); /* dark layer over card photos; clears on hover/focus */
+	--card-shade-fade: 200ms;
+	/* Guide ("story") cards, measured from the owner's reference (image px / 1.25). */
+	--story-gap: 28px;
+	--story-ratio: 11 / 10;
+	--story-radius: 10px;
+	--story-title-size: 34px;
+	--story-title-leading: 38px;
+	--story-text-size: 16px;
+	--story-text-leading: 22px;
+	--story-small-size: 13px; /* date • read time, byline */
+	--story-small-leading: 18px;
+	/* Footer: TripAdvisor's footer, sizes from its live computed styles at 1440 (CSS px),
+	   in Viator's black and white. */
+	--color-surface-footer: #000000;
+	--color-text-on-footer: #ffffff; /* links, legal, selector text: 21:1 */
+	--color-text-on-footer-muted: #a6a6a6; /* headings, description, copyright: 8.6:1 */
+	--color-border-on-footer: #767676; /* selector outline: 4.7:1 on black */
+	--footer-pad-y: 32px;
+	--footer-inner: 1184px; /* content width; plus --footer-pad-x each side */
+	--footer-pad-x: 24px;
+	--footer-bottom-gap: 36px; /* link columns to the logo row, phones */
+	--footer-bottom-gap-lg: 48px; /* same, ≥900px (live TripAdvisor value not measured) */
+	--footer-col: 176px;
+	--footer-col-gap: 16px; /* 192px column pitch */
+	--footer-heading-size: 16px;
+	--footer-heading-leading: 24px;
+	--footer-heading-gap: 10px; /* heading to first link */
+	--footer-link-size: 14px;
+	--footer-link-leading: 18px;
+	--footer-link-gap: 7px; /* 25px link pitch */
+	--footer-small-size: 12px; /* copyright */
+	--footer-small-leading: 16px;
+	--footer-legal-size: 16px; /* bold, underlined; also "Read more" */
+	--footer-legal-leading: 20px;
+	--footer-text-size: 14px; /* description */
+	--footer-text-leading: 18px;
+	--footer-mark-size: 32px;
+	--footer-select-height: 35px;
+	--footer-select-width: 180px;
+	--footer-select-border: 2px;
+	--footer-select-radius: 12px;
+	--footer-select-pad: 6px 14px;
+	--footer-select-size: 16px; /* bold */
+	--footer-social-icon: 24px;
+	--footer-social-hit: 48px; /* hit areas touch: 48px pitch */
+	--color-ink-green: #0b3d32; /* darkest brand green (same as the deep surface), 11.8:1 on white */
+	--radius-control: 24px; /* search bar on phones (fields stacked); a full pill on desktop */
+	--radius-control-inner: 18px; /* focus ring of a field inside it (24px minus the 6px bar padding) */
+
+	/* Clamped text (line-clamp + overflow:hidden) cuts the descenders (g, y, p) of its last visible
+	   line when the line-height is tight. Every clamped block gets this much bottom padding, which is
+	   less than the gap above the next (hidden) line's ink, so no part of a hidden line shows. */
+	--clamp-pad: 0.12em;
+
+	/* Shadows */
+	--shadow-card: 0 10px 30px rgba(20, 27, 25, 0.1);
+	--shadow-float: 0 20px 50px rgba(0, 0, 0, 0.3);
+	--shadow-header: 0 1px 0 var(--color-border), 0 6px 16px rgba(20, 27, 25, 0.06); /* header floating over the page */
+
+	/* Overlays on photos */
+	--scrim-hero: linear-gradient(180deg, rgba(10, 20, 17, 0.35) 0%, rgba(10, 20, 17, 0.45) 45%, rgba(10, 20, 17, 0.4) 100%);
+	--scrim-card: linear-gradient(180deg, rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.78) 100%);
+	--glass: rgba(255, 255, 255, 0.18);
+
+	/* Trip page */
+	--trip-content-max: 760px; /* content column below 1024px; from 1024px it takes all the width left */
+	--trip-aside: 360px; /* booking box column (≥1024px) */
+	--trip-columns-gap: clamp(8px, 10vw - 120px, 24px); /* 8px at 1280, 24px at 1440 and up */
+	--trip-section-pad: 32px; /* above and below each content section */
+	--trip-h2: 22px;
+	--booking-bar-height: 72px; /* phone and tablet sticky price bar */
+
+	/* Blog article: a comfortable reading column (about 70 characters a line) and a sidebar. */
+	--article-body: 720px; /* text column */
+	--article-aside: 300px; /* sidebar (≥1024px) */
+	--article-gap: clamp(40px, 8vw - 40px, 80px); /* 42px at 1024, 80px at 1440 and up */
+	--article-text-size: 17px;
+	--article-text-leading: 1.7;
+	--article-h1: clamp(30px, 2.4vw + 18px, 42px);
+	--article-h2: 24px;
+	--article-section-gap: 48px; /* above each numbered section */
+	--article-avatar: 40px;
+}
+
+/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+   are the desktop sizes; keep them in step when the values above change. */
+@media (min-width: 1024px) {
+	:root {
+		--space-gutter: 14px;
+		--space-gutter-lg: 58px;
+		--space-section: 50px;
+		--space-section-lg: 86px;
+		--hero-inset: 11px;
+		--hero-inset-lg: 18px;
+		--header-height-sm: 50px;
+		--header-height: 58px;
+		--logo-height: 26px;
+		--control-height-sm: 32px;
+		--control-height: 40px;
+		--hero-min-height: 494px;
+		--hero-min-height-lg: 499px;
+		--hero-pad-y: 28px;
+		--trust-art: 44px;
+		--trust-art-lg: 50px;
+		--trust-shape: 34px;
+		--trust-shape-shift-x: 6px;
+		--trust-shape-shift-y: 3px;
+		--trust-max: 1152px;
+		--trust-pad-top: 44px;
+		--trust-pad-top-lg: 75px;
+		--trust-pull: -10px;
+		--trust-pull-lg: -17px;
+		--trust-row-gap: 26px;
+		--trust-art-gap: 11px;
+		--trust-title-size: 14px;
+		--trust-title-leading: 20px;
+		--trust-text-size: 13px;
+		--trust-text-leading: 18px;
+		--promo-min-height: 324px;
+		--promo-pad-y: 36px;
+		--promo-pad-y-lg: 44px;
+		--promo-art-max: 316px;
+		--promo-art-max-sm: 198px;
+		--promo-art-max-large: 432px;
+		--promo-art-max-large-sm: 288px;
+		--why-art: 270px;
+		--why-content: 540px;
+		--why-content-min: 378px;
+		--why-gap: 22px;
+		--why-art-pair: 270px;
+		--why-card-pad: 18px;
+		--why-card-gap: 14px;
+		--why-spot-gap: 11px;
+		--why-space-top: 28px;
+		--why-space-top-lg: 46px;
+		--why-pull: -24px;
+		--why-pull-lg: -32px;
+		--wwg-max: 1152px;
+		--wwg-stack: 324px;
+		--wwg-stack-md: 270px;
+		--wwg-stack-sm: 234px;
+		--wwg-flight: 270px;
+		--wwg-tab-arrow: 28px;
+		--wwg-dome-reach: 684px;
+		--wwg-dome-open-w: 324px;
+		--wwg-dome-open-h: 405px;
+		--transfer-pull-lg: -7px;
+		--popular-title-size: 20px;
+		--popular-title-gap: 11px;
+		--popular-link-size: 14px;
+		--popular-row: 28px;
+		--popular-group-gap: 28px;
+		--popular-divider-height: 13px;
+		--popular-divider-space: 11px;
+		--tick-size: 18px;
+		--tick-leading: 20px;
+		--tick-text-gap: 9px;
+		--tick-list-gap: 7px;
+		--hero-dot: 5px;
+		--hero-dot-active: 16px;
+		--hero-control-hit: 22px;
+		--hero-control-icon: 9px;
+		--hero-control-inset: 5px;
+		--container-max: 1296px;
+		--content-narrow: 922px;
+		--card-gap: 18px;
+		--card-title-size: 15px;
+		--card-title-leading: 21px;
+		--card-meta-size: 12px;
+		--card-price-size: 14px;
+		--card-heart-size: 32px;
+		--card-heart-icon: 16px;
+		--photo-badge-size: 10px;
+		--photo-badge-leading: 14px;
+		--photo-badge-padding: 3px 7px;
+		--photo-badge-icon: 11px;
+		--card-inset: 9px;
+		--card-nav-icon: 26px;
+		--card-nav-hit: 32px;
+		--card-dot: 5px;
+		--card-dots-inset: 9px;
+		--story-gap: 26px;
+		--story-title-size: 31px;
+		--story-title-leading: 34px;
+		--story-text-size: 14px;
+		--story-text-leading: 20px;
+		--story-small-size: 12px;
+		--story-small-leading: 16px;
+		--footer-pad-y: 28px;
+		--footer-inner: 1066px;
+		--footer-pad-x: 22px;
+		--footer-bottom-gap: 32px;
+		--footer-bottom-gap-lg: 44px;
+		--footer-col: 158px;
+		--footer-col-gap: 14px;
+		--footer-heading-size: 14px;
+		--footer-heading-leading: 22px;
+		--footer-heading-gap: 9px;
+		--footer-link-size: 13px;
+		--footer-link-leading: 16px;
+		--footer-link-gap: 6px;
+		--footer-small-size: 11px;
+		--footer-small-leading: 14px;
+		--footer-legal-size: 14px;
+		--footer-legal-leading: 18px;
+		--footer-text-size: 13px;
+		--footer-text-leading: 16px;
+		--footer-mark-size: 29px;
+		--footer-select-height: 32px;
+		--footer-select-width: 162px;
+		--footer-select-pad: 5px 13px;
+		--footer-select-size: 14px;
+		--footer-social-icon: 22px;
+		--footer-social-hit: 44px;
+		--trip-content-max: 684px;
+		--trip-aside: 324px;
+		--trip-columns-gap: clamp(7px, 10vw - 108px, 22px);
+		--trip-section-pad: 28px;
+		--trip-h2: 20px;
+		--booking-bar-height: 64px;
+		--article-body: 648px;
+		--article-aside: 270px;
+		--article-gap: clamp(36px, 8vw - 36px, 72px);
+		--article-text-size: 15px;
+		--article-h1: clamp(27px, 2.4vw + 16px, 38px);
+		--article-h2: 22px;
+		--article-section-gap: 44px;
+		--article-avatar: 36px;
+	}
+}

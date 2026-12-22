@@ -1,0 +1,36 @@
+---
+import Band from '../ui/Band.astro';
+import Button from '../ui/Button.astro';
+
+interface Props {
+	title: string;
+	text: string;
+	cta: { label: string; href: string };
+	/** File name in src/assets/illustrations/, without ".svg". */
+	art: string;
+}
+
+const { title, text, cta, art } = Astro.props;
+---
+
+<Band art={art} artSide="right" tone="lavender" narrow>
+	<h2>{title}</h2>
+	<p>{text}</p>
+	<Button href={cta.href}>{cta.label}</Button>
+</Band>
+
+<style>
+	p {
+		margin-top: -6px;
+		color: var(--color-text-muted);
+		max-width: 56ch;
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		p {
+			margin-top: -5px;
+		}
+	}
+</style>

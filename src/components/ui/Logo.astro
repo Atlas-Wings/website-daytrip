@@ -1,0 +1,68 @@
+---
+import { homeHref } from '../../data/navigation';
+
+interface Props {
+	size?: 'md' | 'lg';
+	/** "light" = on a light background (header), "dark" = on the deep green footer. */
+	tone?: 'light' | 'dark';
+}
+
+const { size = 'md', tone = 'light' } = Astro.props;
+// md = header (sized by --logo-height), lg = footer.
+const iconSize = size === 'lg' ? 40 : 28;
+---
+
+<a class:list={['logo', `logo--${size}`, `logo--${tone}`]} href={homeHref} aria-label="DayTrip home">
+	<svg width={iconSize} height={iconSize} aria-hidden="true" focusable="false"><use href="#logo-icon"></use></svg>
+	<span class="logo__word" aria-hidden="true">Day<span class="logo__accent">Trip</span></span>
+</a>
+
+<style>
+	.logo {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		color: var(--color-text);
+	}
+
+	.logo--dark {
+		color: #fff;
+	}
+
+	.logo--md svg {
+		width: var(--logo-height);
+		height: var(--logo-height);
+	}
+
+	.logo__word {
+		font: 800 19px/1 var(--font-sans);
+		letter-spacing: -0.02em;
+	}
+
+	.logo--lg .logo__word {
+		font-size: 24px;
+	}
+
+	/* Brand green on white (4.5:1); the light mint only on the dark footer. */
+	.logo__accent {
+		color: var(--color-brand-primary);
+	}
+
+	.logo--dark .logo__accent {
+		color: var(--color-brand-accent);
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.logo {
+			gap: 7px;
+		}
+		.logo__word {
+			font: 800 17px/1 var(--font-sans);
+		}
+		.logo--lg .logo__word {
+			font-size: 22px;
+		}
+	}
+</style>

@@ -1,0 +1,436 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/trip/Breadcrumbs.astro';
+import FilterTab from '../../components/ui/FilterTab.astro';
+import TripFaq from '../../components/trip/TripFaq.astro';
+import Button from '../../components/ui/Button.astro';
+import Icon from '../../components/ui/Icon.astro';
+import PopularLinks from '../../components/home/PopularLinks.astro';
+import type { NavLink } from '../../data/types';
+import { homeHref } from '../../data/navigation';
+import { faqPage as page, faqTopics, faqQuestions } from '../../data/sample/faq';
+
+// FAQ page: search box and topic tabs filter the questions in the browser (every question and
+// answer stays in the HTML). One H2 per topic, each with the TripFaq accordion. Every question has
+// an id, so /en/faq#can-i-pay-in-cash opens it.
+
+const faqHref = '/en/faq';
+const site = Astro.site ?? new URL('https://daytrip.ma');
+const abs = (path: string) => new URL(path, site).href;
+
+const crumbs: NavLink[] = [
+	{ label: 'Home', href: homeHref },
+	{ label: page.label, href: faqHref },
+];
+
+const tabs = [{ slug: 'all', label: page.allLabel }, ...faqTopics.map((t) => ({ slug: t.slug, label: t.label }))];
+
+const jsonLd = [
+	{
+		'@context': 'https://schema.org',
+		'@type': 'BreadcrumbList',
+		itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.label, item: abs(c.href) })),
+	},
+	{
+		'@context': 'https://schema.org',
+		'@type': 'FAQPage',
+		mainEntity: faqQuestions.map((q) => ({
+			'@type': 'Question',
+			name: q.question,
+			url: abs(`${faqHref}#${q.id}`),
+			acceptedAnswer: { '@type': 'Answer', text: q.answer },
+		})),
+	},
+];
+---
+
+<BaseLayout title={page.seo.title} description={page.seo.description} lang="en" canonicalPath={faqHref}>
+	<Fragment slot="head">
+		{jsonLd.map((block) => <script type="application/ld+json" set:html={JSON.stringify(block)} />)}
+	</Fragment>
+
+	<div class="container faq-page" data-faq-page>
+		<header class="faq-head">
+			<Breadcrumbs items={crumbs} />
+			<h1>{page.title}</h1>
+			<p class="faq-intro">{page.intro}</p>
+		</header>
+
+		<div class="faq-tools">
+			<div class="faq-search" role="search">
+				<label class="sr-only" for="faq-search">{page.search.label}</label>
+				<Icon name="search" size={18} class="faq-search__icon" />
+				<input
+					id="faq-search"
+					type="search"
+					placeholder={page.search.placeholder}
+					autocomplete="off"
+					spellcheck="false"
+					aria-controls="faq-topics"
+					data-search
+				/>
+			</div>
+
+			<!-- Topic tabs: filter the groups in the browser. The hash is kept for question deep links. -->
+			<div class="faq-tabs" role="tablist" aria-label={page.tabsLabel} data-tablist>
+				{
+					tabs.map((tab, i) => (
+						<FilterTab
+							role="tab"
+							id={`faq-tab-${tab.slug}`}
+							aria-controls="faq-topics"
+							aria-selected={i === 0 ? 'true' : 'false'}
+							tabindex={i === 0 ? 0 : -1}
+							active={i === 0}
+							data-topic={tab.slug}
+						>
+							{tab.label}
+						</FilterTab>
+					))
+				}
+			</div>
+		</div>
+
+		<div class="faq-topics" id="faq-topics" role="tabpanel" aria-labelledby="faq-tab-all" data-topics>
+			{
+				faqTopics.map((topic) => (
+					<div class="faq-group" data-group={topic.slug}>
+						<TripFaq sectionId={`faq-${topic.slug}`} title={topic.label} items={topic.questions} />
+					</div>
+				))
+			}
+			<p class="faq-empty" hidden data-empty>{page.search.empty}</p>
+		</div>
+		<p class="sr-only" aria-live="polite" data-count></p>
+
+		<aside class="faq-help" aria-labelledby="faq-help-title">
+			<span class="faq-help__icon"><Icon name="chat" size={24} /></span>
+			<div class="faq-help__body">
+				<h2 id="faq-help-title">{page.help.title}</h2>
+				<p>{page.help.text}</p>
+				<div class="faq-help__actions">
+					<Button href={page.help.contact.href}>{page.help.contact.label}</Button>
+					<Button href={page.help.call.href} variant="outline">{page.help.call.label}</Button>
+				</div>
+			</div>
+		</aside>
+	</div>
+
+	<PopularLinks />
+</BaseLayout>
+
+<style>
+	/* One reading column, like the article page, centred on the page. */
+	.faq-page > * {
+		max-width: var(--article-body);
+		margin-inline: auto;
+	}
+
+	h1 {
+		margin-top: 4px;
+		font: 800 var(--article-h1) / 1.15 var(--font-sans);
+		letter-spacing: -0.02em;
+		color: var(--color-ink-green);
+		text-wrap: balance;
+	}
+
+	.faq-intro {
+		margin-top: 12px;
+		font-size: 18px;
+		line-height: 1.5;
+		color: var(--color-text-muted);
+	}
+
+	/* ---------- Search and tabs ---------- */
+	.faq-tools {
+		margin-top: 24px;
+	}
+
+	.faq-search {
+		position: relative;
+	}
+
+	.faq-search :global(.faq-search__icon) {
+		position: absolute;
+		top: 50%;
+		left: 16px;
+		width: 18px;
+		height: 18px;
+		color: var(--color-icon-muted);
+		transform: translateY(-50%);
+		pointer-events: none;
+	}
+
+	/* 16px text so iOS does not zoom on focus. */
+	.faq-search input {
+		display: block;
+		width: 100%;
+		height: var(--control-height);
+		padding: 0 16px 0 44px;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-pill);
+		background: var(--color-bg);
+		font: 500 16px/1.4 var(--font-sans);
+		color: var(--color-text);
+		text-overflow: ellipsis;
+		transition: border-color 0.15s;
+	}
+
+	.faq-search input::placeholder {
+		color: var(--color-text-muted);
+	}
+
+	.faq-search input:hover {
+		border-color: var(--color-icon-muted);
+	}
+
+	.faq-search input:focus-visible {
+		outline: 2px solid var(--color-action);
+		outline-offset: 0;
+		border-color: var(--color-action);
+	}
+
+	/* Scrolls sideways on small screens, without a scrollbar (same as the guides hub). */
+	.faq-tabs {
+		display: flex;
+		gap: 24px;
+		margin: 12px -3px 8px;
+		padding: 3px 3px 6px;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.faq-tabs::-webkit-scrollbar {
+		display: none;
+	}
+
+	/* ---------- Questions ---------- */
+	.faq-group[hidden] {
+		display: none;
+	}
+
+	/* Each question is a deep-link target: keep it clear of the sticky header. */
+	.faq-topics :global(.faq__item) {
+		scroll-margin-top: calc(var(--header-height) + 16px);
+	}
+
+	/* When search hides the first question of a group, the first one still shown gets the
+	   first question's look: no separator above it, a tight top. */
+	.faq-topics :global(.faq__item.faq__item.faq__item:not([hidden]):not(.faq__item:not([hidden]) ~ .faq__item)) {
+		border-top: 0;
+	}
+
+	.faq-topics :global(.faq__item.faq__item.faq__item:not([hidden]):not(.faq__item:not([hidden]) ~ .faq__item) > summary) {
+		padding-top: 4px;
+	}
+
+	.faq-empty {
+		padding-block: 32px;
+		border-top: 1px solid var(--color-border);
+		color: var(--color-text-muted);
+	}
+
+	/* ---------- Still have questions? ---------- */
+	.faq-help {
+		display: flex;
+		gap: 16px;
+		margin-top: 16px;
+		padding: 24px;
+		border-radius: var(--radius-card);
+		background: var(--color-surface-mint);
+	}
+
+	.faq-help__icon {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 48px;
+		height: 48px;
+		border-radius: 50%;
+		background: var(--color-bg);
+		color: var(--color-brand-primary);
+	}
+
+	.faq-help h2 {
+		font: 700 var(--trip-h2) / 1.25 var(--font-sans);
+		letter-spacing: -0.01em;
+	}
+
+	.faq-help p {
+		margin-top: 6px;
+		color: var(--color-text-muted);
+		line-height: 1.6;
+	}
+
+	.faq-help__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 12px;
+		margin-top: 16px;
+	}
+
+	@media (max-width: 479px) {
+		.faq-help {
+			flex-direction: column;
+			padding: 20px;
+		}
+		.faq-help__actions :global(.btn) {
+			flex: 1 1 100%;
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.faq-intro {
+			margin-top: 11px;
+			font-size: 16px;
+			line-height: 1.5;
+		}
+		.faq-tools {
+			margin-top: 22px;
+		}
+		.faq-search :global(.faq-search__icon) {
+			left: 14px;
+			width: 16px;
+			height: 16px;
+		}
+		.faq-search input {
+			height: 40px;
+			padding: 0 14px 0 40px;
+			font: 500 14px/1.4 var(--font-sans);
+		}
+		.faq-tabs {
+			gap: 22px;
+			margin: 11px -3px 7px;
+			padding: 3px 3px 5px;
+		}
+		.faq-topics :global(.faq__item) {
+			scroll-margin-top: calc(var(--header-height) + 14px);
+		}
+		.faq-empty {
+			padding-block: 28px;
+		}
+		.faq-help {
+			gap: 14px;
+			margin-top: 14px;
+			padding: 22px;
+		}
+		.faq-help__icon {
+			width: 43px;
+			height: 43px;
+		}
+		.faq-help p {
+			margin-top: 5px;
+			line-height: 1.6;
+		}
+		.faq-help__actions {
+			gap: 11px;
+			margin-top: 14px;
+		}
+	}
+</style>
+
+<script>
+	for (const root of document.querySelectorAll<HTMLElement>('[data-faq-page]')) {
+		const input = root.querySelector<HTMLInputElement>('[data-search]')!;
+		const tablist = root.querySelector<HTMLElement>('[data-tablist]')!;
+		const tabs = [...tablist.querySelectorAll<HTMLButtonElement>('[data-topic]')];
+		const panel = root.querySelector<HTMLElement>('[data-topics]')!;
+		const groups = [...panel.querySelectorAll<HTMLElement>('[data-group]')];
+		const empty = root.querySelector<HTMLElement>('[data-empty]')!;
+		const count = root.querySelector<HTMLElement>('[data-count]')!;
+
+		// Lower case, accents dropped, so "creme" finds "crème".
+		const normalize = (text: string) => text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+		const items = groups.flatMap((group) =>
+			[...group.querySelectorAll<HTMLDetailsElement>('details')].map((el) => ({ el, group, text: normalize(el.textContent ?? '') })),
+		);
+
+		let topic = 'all';
+
+		const apply = () => {
+			const terms = normalize(input.value).split(/\s+/).filter(Boolean);
+			let shown = 0;
+			for (const group of groups) {
+				const inTopic = topic === 'all' || group.dataset.group === topic;
+				let groupShown = 0;
+				for (const item of items) {
+					if (item.group !== group) continue;
+					const match = inTopic && terms.every((t) => item.text.includes(t));
+					item.el.hidden = !match;
+					if (match) groupShown++;
+				}
+				group.hidden = groupShown === 0;
+				shown += groupShown;
+			}
+			empty.hidden = shown > 0;
+			const filtered = terms.length > 0 || topic !== 'all';
+			count.textContent = filtered ? `${shown} ${shown === 1 ? 'question' : 'questions'}` : '';
+		};
+
+		const select = (index: number, { focus = false } = {}) => {
+			topic = tabs[index].dataset.topic!;
+			tabs.forEach((tab, k) => {
+				const on = k === index;
+				tab.setAttribute('aria-selected', String(on));
+				tab.classList.toggle('filter-tab--active', on);
+				tab.tabIndex = on ? 0 : -1;
+			});
+			panel.setAttribute('aria-labelledby', tabs[index].id);
+			if (focus) tabs[index].focus();
+			// Keep the chosen tab in view inside the row (without scrolling the page).
+			const left = tabs[index].offsetLeft - tablist.offsetLeft;
+			const right = left + tabs[index].offsetWidth;
+			if (left < tablist.scrollLeft) tablist.scrollTo({ left: Math.max(0, left - 24) });
+			else if (right > tablist.scrollLeft + tablist.clientWidth) tablist.scrollTo({ left: right + 24 - tablist.clientWidth });
+			apply();
+		};
+
+		tabs.forEach((tab, i) => tab.addEventListener('click', () => select(i)));
+
+		tablist.addEventListener('keydown', (event) => {
+			const current = tabs.findIndex((t) => t.getAttribute('aria-selected') === 'true');
+			const keys: Record<string, number> = { ArrowRight: current + 1, ArrowLeft: current - 1, Home: 0, End: tabs.length - 1 };
+			if (!(event.key in keys)) return;
+			event.preventDefault();
+			select((keys[event.key] + tabs.length) % tabs.length, { focus: true });
+		});
+
+		input.addEventListener('input', apply);
+
+		// Search link: /en/faq?q=<text> (the 404 page's search box) starts with that search applied,
+		// the same as typing it.
+		const query = new URLSearchParams(location.search).get('q')?.trim();
+		if (query) {
+			input.value = query;
+			apply();
+		}
+
+		// An opened question puts its id in the address bar, ready to share.
+		for (const { el } of items) {
+			el.addEventListener('toggle', () => {
+				if (el.open && el.id) history.replaceState(null, '', `#${el.id}`);
+			});
+		}
+
+		// Deep link: /en/faq#<question id> shows and opens that question.
+		const openFromHash = (animate: boolean) => {
+			const id = decodeURIComponent(location.hash.slice(1));
+			const item = id ? items.find((i) => i.el.id === id) : undefined;
+			if (!item) return;
+			if (item.el.hidden) {
+				input.value = '';
+				select(0);
+			}
+			if (!item.el.open) {
+				if (animate) item.el.querySelector('summary')!.click();
+				else item.el.open = true;
+			}
+			item.el.scrollIntoView({ block: 'start' });
+		};
+
+		openFromHash(false);
+		window.addEventListener('hashchange', () => openFromHash(true));
+	}
+</script>

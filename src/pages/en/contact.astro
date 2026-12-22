@@ -1,0 +1,801 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/trip/Breadcrumbs.astro';
+import TripSection from '../../components/trip/TripSection.astro';
+import PopularLinks from '../../components/home/PopularLinks.astro';
+import Button from '../../components/ui/Button.astro';
+import Icon from '../../components/ui/Icon.astro';
+import type { NavLink } from '../../data/types';
+import { homeHref } from '../../data/navigation';
+import { contact, contactPage as page } from '../../data/sample/contact';
+
+// Contact page: ways to reach us (cards), a contact form (static until it has a backend), opening
+// hours, the office map (loaded from Google only on click) and a pointer to the FAQ.
+const path = '/en/contact';
+const crumbs: NavLink[] = [{ label: 'Home', href: homeHref }, { label: page.label, href: path }];
+
+const methodHref = { phone: contact.phoneHref, email: contact.emailHref, office: contact.mapHref };
+const external = (key: string) => key === 'office';
+
+// Structured data: breadcrumb trail and the contact page with the company's contact point.
+const site = Astro.site ?? new URL('https://daytrip.ma');
+const abs = (p: string) => new URL(p, site).href;
+const address = {
+	'@type': 'PostalAddress',
+	streetAddress: contact.address.street,
+	addressLocality: contact.address.city,
+	addressCountry: contact.address.countryCode,
+};
+const jsonLd = [
+	{
+		'@context': 'https://schema.org',
+		'@type': 'BreadcrumbList',
+		itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.label, item: abs(c.href) })),
+	},
+	{
+		'@context': 'https://schema.org',
+		'@type': 'ContactPage',
+		name: page.seo.title,
+		description: page.seo.description,
+		url: abs(path),
+		mainEntity: {
+			'@type': 'TravelAgency',
+			name: 'DayTrip',
+			legalName: contact.legal.name,
+			url: abs(homeHref),
+			telephone: contact.phoneE164,
+			email: contact.email,
+			address,
+			geo: { '@type': 'GeoCoordinates', latitude: contact.geo.latitude, longitude: contact.geo.longitude },
+			hasMap: contact.mapHref,
+			sameAs: contact.social.filter((s) => s.href.startsWith('http')).map((s) => s.href),
+			contactPoint: {
+				'@type': 'ContactPoint',
+				contactType: 'customer service',
+				telephone: contact.phoneE164,
+				email: contact.email,
+				areaServed: 'MA',
+				hoursAvailable: {
+					'@type': 'OpeningHoursSpecification',
+					dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+					opens: '00:00',
+					closes: '23:59',
+				},
+			},
+		},
+	},
+];
+---
+
+<BaseLayout title={page.seo.title} description={page.seo.description} lang="en" canonicalPath={path}>
+	<Fragment slot="head">
+		{jsonLd.map((block) => <script type="application/ld+json" set:html={JSON.stringify(block)} />)}
+	</Fragment>
+
+	<div class="container contact">
+		<Breadcrumbs items={crumbs} />
+
+		<header class="contact__head">
+			<h1>{page.title}</h1>
+			<p class="contact__intro">{page.intro}</p>
+		</header>
+
+		<section class="contact__methods" aria-labelledby="ways">
+			<h2 id="ways" class="sr-only">{page.methods.heading}</h2>
+			<ul class="methods">
+				{
+					page.methods.items.map((m) => (
+						<li>
+							<a
+								class:list={['method', `method--${m.key}`]}
+								href={methodHref[m.key]}
+								target={external(m.key) ? '_blank' : undefined}
+								rel={external(m.key) ? 'noopener noreferrer' : undefined}
+							>
+								<span class="method__icon">
+									<Icon name={m.icon} size={24} />
+								</span>
+								<span class="method__title">{m.title}</span>
+								<span class="method__value">{m.value}</span>
+								<span class="method__text">{m.text}</span>
+								<span class="method__action">
+									{m.action}
+									<Icon name="right" size={14} />
+									{external(m.key) && <span class="sr-only">(opens in a new tab)</span>}
+								</span>
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</section>
+
+		<div class="contact__columns">
+			<TripSection id="contact-form" title={page.form.heading} class="contact__form-section">
+				<p class="contact__lead">{page.form.text}</p>
+				<!-- TODO(backend): point action at the real endpoint once form sending exists. Until then the
+				     script stops the submit and says so; nothing is sent anywhere. -->
+				<form class="cform" action="#contact-form" method="post" novalidate data-contact-form>
+					<div class="cform__row">
+						<div class="cfield">
+							<label class="cfield__box">
+								<span class="cfield__label">Name</span>
+								<input class="cfield__control" id="cf-name" name="name" type="text" autocomplete="name" required aria-describedby="cf-name-error" />
+							</label>
+							<p class="cfield__error" id="cf-name-error" hidden>{page.form.errors.name}</p>
+						</div>
+						<div class="cfield">
+							<label class="cfield__box">
+								<span class="cfield__label">Email</span>
+								<input class="cfield__control" id="cf-email" name="email" type="email" autocomplete="email" required aria-describedby="cf-email-error" />
+							</label>
+							<p class="cfield__error" id="cf-email-error" hidden>{page.form.errors.email}</p>
+						</div>
+					</div>
+					<div class="cform__row">
+						<div class="cfield">
+							<label class="cfield__box">
+								<span class="cfield__label">Phone <span class="cfield__optional">(optional)</span></span>
+								<input class="cfield__control" id="cf-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" />
+							</label>
+						</div>
+						<div class="cfield">
+							<label class="cfield__box">
+								<span class="cfield__label">Trip date <span class="cfield__optional">(optional)</span></span>
+								<input class="cfield__control" id="cf-date" name="date" type="date" />
+							</label>
+						</div>
+					</div>
+					<div class="cfield">
+						<label class="cfield__box cfield__box--select">
+							<span class="cfield__label">Topic</span>
+							<select class="cfield__control" id="cf-topic" name="topic" required aria-describedby="cf-topic-error">
+								<option value="">{page.form.topicPlaceholder}</option>
+								{page.form.topics.map((t) => <option value={t}>{t}</option>)}
+							</select>
+							<Icon name="down" size={16} class="cfield__chevron" />
+						</label>
+						<p class="cfield__error" id="cf-topic-error" hidden>{page.form.errors.topic}</p>
+					</div>
+					<div class="cfield">
+						<label class="cfield__box cfield__box--area">
+							<span class="cfield__label">Message</span>
+							<textarea class="cfield__control" id="cf-message" name="message" rows="5" required aria-describedby="cf-message-error"></textarea>
+						</label>
+						<p class="cfield__error" id="cf-message-error" hidden>{page.form.errors.message}</p>
+					</div>
+					<div class="cform__submit">
+						<Button type="submit" size="lg">Send message</Button>
+					</div>
+					<p class="cform__note" role="status" data-contact-note></p>
+					<noscript><p class="cform__note cform__note--static">{page.form.pendingNote}</p></noscript>
+				</form>
+			</TripSection>
+
+			<aside class="contact__aside" aria-label="Opening hours and social media">
+				<TripSection id="hours" title={page.hours.heading}>
+					<dl class="hours">
+						{
+							page.hours.rows.map((row) => (
+								<div class="hours__row">
+									<dt>
+										<Icon name="clock" size={18} />
+										{row.label}
+									</dt>
+									<dd>{row.value}</dd>
+								</div>
+							))
+						}
+					</dl>
+					<p class="contact__small">{page.hours.note}</p>
+				</TripSection>
+
+				<TripSection id="follow" title={page.social.heading}>
+					<ul class="social">
+						{
+							contact.social.map((s) => (
+								<li>
+									<a href={s.href} target="_blank" rel="noopener noreferrer">
+										<Icon name={s.icon} size={18} />
+										{s.label}
+										<span class="sr-only">(opens in a new tab)</span>
+									</a>
+								</li>
+							))
+						}
+					</ul>
+				</TripSection>
+			</aside>
+		</div>
+
+		<TripSection id="office" title={page.map.heading} class="below-fold">
+			<div class="office">
+				<address class="office__address">
+					<strong>DayTrip</strong><br />
+					{contact.address.street}<br />
+					{contact.address.city}, {contact.address.country}
+				</address>
+				<a class="office__link" href={contact.mapHref} target="_blank" rel="noopener noreferrer">
+					<Icon name="pin" size={18} />
+					Open in Google Maps<span class="sr-only"> (opens in a new tab)</span>
+				</a>
+				<p class="contact__small office__legal">
+					DayTrip is run by {contact.legal.name}, ICE {contact.legal.ice}.
+				</p>
+			</div>
+			<div class="map" data-map data-src={contact.mapEmbed}>
+				<button class="map__show" type="button" data-map-show>
+					<Icon name="pin" size={24} />
+					<span>{page.map.show}</span>
+				</button>
+				<p class="map__privacy">{page.map.privacy}</p>
+			</div>
+		</TripSection>
+
+		<TripSection id="quick-answers" title={page.faq.heading} class="contact__faq">
+			<p class="contact__lead">{page.faq.text}</p>
+			<Button href={page.faq.href} variant="outline">{page.faq.action}</Button>
+		</TripSection>
+	</div>
+
+	<PopularLinks />
+</BaseLayout>
+
+<style>
+	.contact__head {
+		padding-bottom: 24px;
+	}
+
+	h1 {
+		font: 800 26px/1.2 var(--font-sans);
+		letter-spacing: -0.02em;
+	}
+
+	.contact__intro {
+		max-width: 680px;
+		margin-top: 8px;
+		color: var(--color-text-muted);
+		font-size: 15px;
+		line-height: 1.55;
+	}
+
+	.contact__lead {
+		max-width: 680px;
+		margin: -8px 0 20px;
+		color: var(--color-text-muted);
+		font-size: 15px;
+	}
+
+	.contact__small {
+		margin-top: 12px;
+		color: var(--color-text-muted);
+		font-size: 13px;
+		line-height: 1.5;
+	}
+
+	/* Contact method cards: the whole card is the link. */
+	.contact__methods {
+		padding-bottom: var(--trip-section-pad);
+	}
+
+	.methods {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+		gap: 12px;
+	}
+
+	.methods li {
+		display: flex;
+	}
+
+	.method {
+		display: grid;
+		align-content: start;
+		gap: 4px;
+		width: 100%;
+		padding: 18px;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-card);
+		background: var(--color-bg);
+		transition:
+			border-color 0.15s,
+			box-shadow 0.15s;
+	}
+
+	.method:hover {
+		border-color: var(--color-action);
+		box-shadow: var(--shadow-card);
+	}
+
+	.method__icon {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		margin-bottom: 8px;
+		border-radius: 50%;
+		background: var(--color-surface-mint);
+		color: var(--color-brand-primary);
+	}
+
+	.method__title {
+		font-size: 16px;
+		font-weight: 700;
+	}
+
+	.method__value {
+		font-size: 15px;
+		font-weight: 600;
+		overflow-wrap: anywhere;
+	}
+
+	.method__text {
+		color: var(--color-text-muted);
+		font-size: 14px;
+		line-height: 1.5;
+	}
+
+	.method__action {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		margin-top: 8px;
+		color: var(--color-action);
+		font-size: 14px;
+		font-weight: 600;
+	}
+
+	.method:hover .method__action {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	/* Form, then hours and social; side by side from 1024px. */
+	.contact__columns {
+		display: grid;
+	}
+
+	.cform {
+		display: grid;
+		gap: 14px;
+		max-width: var(--trip-content-max);
+	}
+
+	.cform__row {
+		display: grid;
+		gap: 14px;
+	}
+
+	.cfield {
+		display: grid;
+		gap: 6px;
+		min-width: 0;
+	}
+
+	/* Each field: a bordered box with its label inside, like the booking box. */
+	.cfield__box {
+		position: relative;
+		display: grid;
+		gap: 2px;
+		padding: 8px 12px 6px;
+		border: 1px solid #c5ccc9;
+		border-radius: var(--radius-card);
+		background: #fff;
+		cursor: text;
+	}
+
+	.cfield__box:hover {
+		background: var(--color-surface);
+	}
+
+	.cfield__box:focus-within {
+		border-color: var(--color-text);
+		box-shadow: inset 0 0 0 1px var(--color-text);
+	}
+
+	.cfield__box:has([aria-invalid='true']) {
+		border-color: #c0262d;
+	}
+
+	.cfield__label {
+		font-size: 12px;
+		font-weight: 600;
+		line-height: 16px;
+	}
+
+	.cfield__optional {
+		color: var(--color-text-muted);
+		font-weight: 500;
+	}
+
+	.cfield__control {
+		width: 100%;
+		min-width: 0;
+		height: 28px;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--color-text);
+		font: 500 15px/1.4 var(--font-sans);
+	}
+
+	.cfield__control:focus {
+		outline: none; /* the box shows focus */
+	}
+
+	.cfield__box--select {
+		cursor: pointer;
+	}
+
+	.cfield__box--select select {
+		appearance: none;
+		padding-right: 24px;
+		cursor: pointer;
+	}
+
+	.cfield__box :global(.cfield__chevron) {
+		position: absolute;
+		right: 12px;
+		bottom: 12px;
+		pointer-events: none;
+	}
+
+	.cfield__box--area textarea {
+		height: auto;
+		min-height: 120px;
+		resize: vertical;
+	}
+
+	.cfield__error {
+		color: #c0262d;
+		font-size: 13px;
+		font-weight: 600;
+	}
+
+	.cform__submit {
+		margin-top: 4px;
+	}
+
+	.cform__note:empty {
+		display: none;
+	}
+
+	.cform__note {
+		padding: 12px 14px;
+		border-radius: var(--radius-card);
+		background: var(--color-surface-mint);
+		font-size: 14px;
+		font-weight: 600;
+	}
+
+	.cform__note :global(a) {
+		color: var(--color-action);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	/* Opening hours */
+	.hours {
+		display: grid;
+		gap: 10px;
+	}
+
+	.hours__row {
+		display: grid;
+		gap: 2px;
+	}
+
+	.hours dt {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		font-weight: 600;
+		color: var(--color-text);
+	}
+
+	.hours dt :global(.icon) {
+		color: var(--color-brand-primary);
+	}
+
+	.hours dd {
+		margin: 0 0 0 26px;
+		color: var(--color-text-muted);
+	}
+
+	/* Social links */
+	.social {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+
+	.social a {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 40px;
+		padding: 0 14px;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-pill);
+		font-size: 14px;
+		font-weight: 600;
+	}
+
+	.social a:hover {
+		border-color: var(--color-action);
+		color: var(--color-action);
+	}
+
+	.social :global(.icon) {
+		color: var(--color-brand-primary);
+	}
+
+	/* Office and map */
+	.office {
+		display: grid;
+		gap: 10px;
+		margin-bottom: 16px;
+	}
+
+	.office__address {
+		font-style: normal;
+		line-height: 1.55;
+	}
+
+	.office__link {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		width: fit-content;
+		color: var(--color-action);
+		font-weight: 600;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	.office__legal {
+		margin-top: 0;
+	}
+
+	.map {
+		position: relative;
+		display: grid;
+		place-items: center;
+		align-content: center;
+		gap: 8px;
+		aspect-ratio: 4 / 3;
+		max-height: 420px;
+		width: 100%;
+		overflow: hidden;
+		border-radius: var(--radius-card);
+		background:
+			radial-gradient(circle at 30% 40%, var(--color-surface-mint) 0 18%, transparent 19%),
+			radial-gradient(circle at 72% 65%, var(--color-surface-mint) 0 14%, transparent 15%),
+			var(--color-surface);
+	}
+
+	.map :global(iframe) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		border: 0;
+	}
+
+	.map__show {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 44px;
+		padding: 0 20px;
+		border: 0;
+		border-radius: var(--radius-pill);
+		background: var(--color-bg);
+		box-shadow: var(--shadow-card);
+		color: var(--color-text);
+		font: 600 15px/1 var(--font-sans);
+		cursor: pointer;
+	}
+
+	.map__show :global(.icon) {
+		color: var(--color-brand-primary);
+	}
+
+	.map__privacy {
+		padding-inline: 16px;
+		color: var(--color-text-muted);
+		font-size: 13px;
+		text-align: center;
+	}
+
+	.contact :global(.contact__faq) {
+		max-width: var(--trip-content-max);
+	}
+
+	@media (min-width: 600px) {
+		.cform__row {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.map {
+			aspect-ratio: 16 / 7;
+		}
+	}
+
+	@media (min-width: 900px) {
+		h1 {
+			font-size: 34px;
+		}
+
+		.contact__intro {
+			font-size: 17px;
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.contact__head {
+			padding-bottom: 22px;
+		}
+		h1 {
+			font: 800 31px/1.2 var(--font-sans);
+		}
+		.contact__intro {
+			max-width: 612px;
+			margin-top: 7px;
+			font-size: 15px;
+		}
+		.contact__lead {
+			max-width: 612px;
+			margin: -7px 0 18px;
+			font-size: 14px;
+		}
+		.contact__small {
+			margin-top: 11px;
+			font-size: 12px;
+		}
+		.methods {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: 11px;
+		}
+		.method {
+			gap: 4px;
+			padding: 16px;
+		}
+		.method__icon {
+			width: 40px;
+			height: 40px;
+			margin-bottom: 7px;
+		}
+		.method__title {
+			font-size: 14px;
+		}
+		.method__value {
+			font-size: 14px;
+		}
+		.method__text {
+			font-size: 13px;
+		}
+		.method__action {
+			margin-top: 7px;
+			font-size: 13px;
+		}
+		.contact__columns {
+			grid-template-columns: minmax(0, 1fr) var(--trip-aside);
+			gap: 48px;
+		}
+		.cform,
+		.cform__row {
+			gap: 13px;
+		}
+		.cfield__box {
+			padding: 7px 11px 5px;
+		}
+		.cfield__label {
+			font-size: 11px;
+			line-height: 14px;
+		}
+		.cfield__control {
+			height: 25px;
+			font: 500 14px/1.4 var(--font-sans);
+		}
+		.cfield__box--area textarea {
+			height: auto;
+			min-height: 108px;
+		}
+		.cfield__box :global(.cfield__chevron) {
+			right: 11px;
+			bottom: 11px;
+		}
+		.cfield__error {
+			font-size: 12px;
+		}
+		.cform__note {
+			padding: 11px 13px;
+			font-size: 13px;
+		}
+		.hours {
+			gap: 9px;
+		}
+		.hours dd {
+			margin-left: 23px;
+		}
+		.social a {
+			min-height: 36px;
+			padding: 0 13px;
+			font-size: 13px;
+		}
+		.office {
+			gap: 9px;
+			margin-bottom: 14px;
+		}
+		.map {
+			max-height: 380px;
+		}
+		.map__show {
+			min-height: 40px;
+			padding: 0 18px;
+			font-size: 14px;
+		}
+		.map__privacy {
+			font-size: 12px;
+		}
+	}
+</style>
+
+<script>
+	import { contact, contactPage } from '../../data/sample/contact';
+
+	// Contact form: checks the fields and shows errors next to them. There is no backend yet, so a
+	// valid form is NOT sent: it says so and points to the phone number instead.
+	for (const form of document.querySelectorAll<HTMLFormElement>('[data-contact-form]')) {
+		const note = form.querySelector<HTMLElement>('[data-contact-note]')!;
+		const fields = Array.from(form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('[required]'));
+
+		const check = (field: (typeof fields)[number]) => {
+			const ok = field.value.trim() !== '' && field.checkValidity();
+			const error = document.getElementById(`${field.id}-error`);
+			if (ok) field.removeAttribute('aria-invalid');
+			else field.setAttribute('aria-invalid', 'true');
+			if (error) error.hidden = ok;
+			return ok;
+		};
+
+		for (const field of fields) {
+			// Once a field has shown an error, clear it as soon as the value is fixed.
+			const recheck = () => field.hasAttribute('aria-invalid') && check(field);
+			field.addEventListener('input', recheck);
+			field.addEventListener('change', recheck);
+		}
+
+		form.addEventListener('submit', (event) => {
+			event.preventDefault();
+			const invalid = fields.filter((f) => !check(f));
+			if (invalid.length) {
+				note.textContent = '';
+				invalid[0].focus();
+				return;
+			}
+			note.textContent = `${contactPage.form.pendingNote} `;
+			const link = document.createElement('a');
+			link.href = contact.phoneHref;
+			link.textContent = contact.phoneDisplay;
+			note.append(link);
+		});
+	}
+
+	// Map: the Google embed loads only when asked, so the page makes no third-party request on its own.
+	for (const map of document.querySelectorAll<HTMLElement>('[data-map]')) {
+		map.querySelector('[data-map-show]')?.addEventListener('click', () => {
+			const frame = document.createElement('iframe');
+			frame.src = map.dataset.src!;
+			frame.title = 'Map of the DayTrip office in Marrakech';
+			frame.loading = 'lazy';
+			frame.referrerPolicy = 'no-referrer-when-downgrade';
+			frame.allowFullscreen = true;
+			map.replaceChildren(frame);
+			frame.focus();
+		});
+	}
+</script>

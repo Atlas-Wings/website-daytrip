@@ -1,0 +1,523 @@
+---
+import Icon from '../ui/Icon.astro';
+import SectionHeading from '../ui/SectionHeading.astro';
+import { testimonials } from '../../data/sample/testimonials';
+
+// Must render only with real, verified first-party reviews (sample data for now).
+// The card never moves: every review is in the HTML, stacked in one grid cell (so the card is as tall as
+// the longest one) and only the active one is visible. Without JS the first review shows and the
+// buttons and avatars stay hidden. With JS: left half = previous, right half = next, avatars jump
+// straight to a review, arrow keys and swipe work, and it wraps around at both ends.
+const count = testimonials.length;
+---
+
+<section class="container section below-fold" aria-labelledby="testimonials">
+	<div class="testi">
+		<svg class="testi__curve" viewBox="0 0 1200 500" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+			<path d="M0 170 C160 140 220 40 380 0" fill="none" stroke="currentColor" stroke-width="2"></path>
+			<path d="M820 500 C900 430 1000 470 1080 400 S1180 330 1200 330" fill="none" stroke="currentColor" stroke-width="2"></path>
+		</svg>
+		<SectionHeading id="testimonials" class="testi__head" title="What our guests say" text="Reviews from people who travelled with us." />
+		<div class="testi__stage" data-testimonials role="region" aria-roledescription="carousel" aria-label="Guest reviews">
+			<button class="testi__half testi__half--prev" type="button" aria-label="Previous review" data-dir="-1" hidden>
+				<Icon name="left" size={32} class="testi__hint" />
+			</button>
+			<button class="testi__half testi__half--next" type="button" aria-label="Next review" data-dir="1" hidden>
+				<Icon name="right" size={32} class="testi__hint" />
+			</button>
+			<div class="testi__slides" aria-live="polite">
+				{
+					testimonials.map((review, index) => (
+						<figure class:list={['testi__slide', { 'is-active': index === 0 }]} aria-label={`Review ${index + 1} of ${count}`}>
+							<blockquote>“{review.quote}”</blockquote>
+							<figcaption class="testi__who">
+								<b>{review.name}</b>
+								<span>
+									{review.country} · {review.trip}
+								</span>
+								<span class="testi__stars" role="img" aria-label={`${review.rating} out of 5`}>
+									{Array.from({ length: review.rating }, () => <Icon name="star" size={16} />)}
+								</span>
+							</figcaption>
+						</figure>
+					))
+				}
+			</div>
+			<div class="testi__avatars" hidden>
+				{
+					testimonials.map((review, index) => (
+						<button
+							class:list={['testi__av', { 'is-current': index === 0 }]}
+							type="button"
+							data-index={index}
+							aria-label={`Show review from ${review.name}`}
+							aria-current={index === 0 ? 'true' : undefined}
+						>
+							<span aria-hidden="true">{review.initials}</span>
+						</button>
+					))
+				}
+			</div>
+		</div>
+	</div>
+</section>
+
+<script>
+	// Avatar positions (px from the centre) and scale by distance from the current one.
+	// Desktop (≥1024px) draws the page at 90% size, so it has its own offsets.
+	const desktop = window.matchMedia('(min-width: 1024px)');
+	const SPOT_BASE = [0, 62, 112];
+	const SPOT_DESKTOP = [0, 56, 101];
+	const SCALE = [1, 0.74, 0.6];
+	const DURATION = 300;
+	const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+	const SHIFT_BASE = 12; // px the text travels while it fades
+	const SHIFT_DESKTOP = 11;
+	const spot = () => (desktop.matches ? SPOT_DESKTOP : SPOT_BASE);
+	const textShift = () => (desktop.matches ? SHIFT_DESKTOP : SHIFT_BASE);
+	const far = () => (desktop.matches ? 45 : 50); // extra gap for avatars beyond the second
+
+	const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+	for (const stage of document.querySelectorAll<HTMLElement>('[data-testimonials]')) {
+		const slides = [...stage.querySelectorAll<HTMLElement>('.testi__slide')];
+		const avatarRow = stage.querySelector<HTMLElement>('.testi__avatars');
+		const avatars = [...stage.querySelectorAll<HTMLButtonElement>('.testi__av')];
+		const halves = [...stage.querySelectorAll<HTMLButtonElement>('.testi__half')];
+		const n = slides.length;
+		if (n < 2 || !avatarRow) continue;
+
+		let current = 0;
+		// Hides the previous review once its exit animation ends; run early if the user clicks again.
+		let pending: (() => void) | null = null;
+		// Circular distance from the current review, in -n/2 … n/2.
+		const offsetOf = (i: number, from: number) => {
+			let d = (((i - from) % n) + n) % n;
+			if (d > n / 2) d -= n;
+			return d;
+		};
+		const place = (d: number) => {
+			const a = Math.min(Math.abs(d), 2);
+			const x = Math.sign(d) * (spot()[a]! + (Math.abs(d) > 2 ? far() : 0));
+			return `translateX(calc(${x}px - 50%)) scale(${SCALE[a]})`;
+		};
+		const setAvatarState = (i: number, d: number) => {
+			const av = avatars[i]!;
+			av.style.transform = place(d);
+			av.classList.toggle('is-current', d === 0);
+			av.classList.toggle('is-far', Math.abs(d) === 2);
+			av.classList.toggle('is-out', Math.abs(d) > 2);
+			if (d === 0) av.setAttribute('aria-current', 'true');
+			else av.removeAttribute('aria-current');
+		};
+
+		avatars.forEach((_, i) => setAvatarState(i, offsetOf(i, 0)));
+		avatarRow.hidden = false;
+		for (const half of halves) half.hidden = false;
+		stage.tabIndex = 0;
+
+		const go = (target: number, shift: number) => {
+			if (target === current) return;
+			pending?.();
+			for (const a of stage.getAnimations({ subtree: true })) a.cancel();
+			const animate = !reduced();
+			const dir = Math.sign(shift);
+			const from = slides[current]!;
+			const to = slides[target]!;
+
+			// Content: out one way, in from the other side. The card itself does not move.
+			to.classList.add('is-active');
+			const hideFrom = () => {
+				if (pending !== hideFrom) return;
+				pending = null;
+				if (from !== slides[current]) from.classList.remove('is-active');
+				for (const a of from.getAnimations()) a.cancel();
+			};
+			pending = hideFrom;
+			// Crossfade: both reviews sit in the same grid cell, so they overlap with no reflow.
+			// The old one drifts toward the exit side while the new one drifts in from the other side.
+			if (animate) {
+				from.animate(
+					[
+						{ transform: 'translateX(0)', opacity: 1 },
+						{ transform: `translateX(${-dir * textShift()}px)`, opacity: 0 },
+					],
+					{ duration: DURATION, easing: EASE, fill: 'forwards' },
+				);
+				// A timer rather than onfinish: animations pause in a background tab.
+				window.setTimeout(hideFrom, DURATION);
+				to.animate(
+					[
+						{ transform: `translateX(${dir * textShift()}px)`, opacity: 0 },
+						{ transform: 'translateX(0)', opacity: 1 },
+					],
+					{ duration: DURATION, easing: EASE, fill: 'backwards' },
+				);
+			}
+
+			// Avatars: everyone moves by `shift` places. One that wraps round fades out past one end
+			// and back in at the other, so nothing ever slides across the whole row.
+			avatars.forEach((av, i) => {
+				const before = offsetOf(i, current);
+				const after = offsetOf(i, target);
+				const oldTransform = av.style.transform;
+				setAvatarState(i, after);
+				if (!animate) return;
+				const wrapped = after !== before - shift;
+				const frames: Keyframe[] = wrapped
+					? [
+							{ transform: oldTransform, opacity: 1 },
+							{ transform: place(before - dir * 3), opacity: 0, offset: 0.5 },
+							{ transform: place(after + dir * 3), opacity: 0, offset: 0.5 },
+							{ transform: place(after), opacity: 1 },
+						]
+					: [{ transform: oldTransform }, { transform: place(after) }];
+				av.animate(frames, { duration: DURATION, easing: EASE });
+			});
+
+			current = target;
+			if (!animate) hideFrom();
+		};
+
+		const step = (dir: number) => go((current + dir + n) % n, dir);
+
+		for (const half of halves) half.addEventListener('click', () => step(Number(half.dataset.dir)));
+		avatars.forEach((av, i) => av.addEventListener('click', () => go(i, offsetOf(i, current))));
+
+		stage.addEventListener('keydown', (event) => {
+			if (event.key === 'ArrowRight') step(1);
+			else if (event.key === 'ArrowLeft') step(-1);
+			else return;
+			event.preventDefault();
+		});
+
+		// Swipe on touch screens: a mostly sideways move of 40px or more.
+		let startX = 0;
+		let startY = 0;
+		let swiped = false;
+		stage.addEventListener('touchstart', (e) => {
+			startX = e.touches[0]!.clientX;
+			startY = e.touches[0]!.clientY;
+			swiped = false;
+		}, { passive: true });
+		stage.addEventListener('touchend', (e) => {
+			const dx = e.changedTouches[0]!.clientX - startX;
+			const dy = e.changedTouches[0]!.clientY - startY;
+			if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy)) {
+				swiped = true;
+				step(dx < 0 ? 1 : -1);
+			}
+		});
+		// A swipe that ends on a half must not also count as a tap on it.
+		for (const half of halves) {
+			half.addEventListener('click', (e) => {
+				if (swiped) {
+					e.stopImmediatePropagation();
+					swiped = false;
+				}
+			}, { capture: true });
+		}
+	}
+</script>
+
+<style>
+	.testi {
+		position: relative;
+		overflow: hidden;
+		--testi-pad: 20px; /* side padding; the half buttons reach into it so the chevrons sit beside the text */
+		padding: 48px var(--testi-pad);
+		border-radius: var(--radius-block);
+		background: var(--color-surface-mint);
+		text-align: center;
+	}
+
+	.testi__curve {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		pointer-events: none;
+		color: var(--color-brand-primary);
+		opacity: 0.35;
+	}
+
+	.testi :global(.testi__head) {
+		position: relative;
+		margin-bottom: 0;
+	}
+
+	.testi__stage {
+		--av-row: 60px;
+		--who-height: 68px;
+		position: relative;
+		border-radius: 16px;
+		outline-offset: 4px;
+	}
+
+	/* All reviews share one grid cell: the box is as tall as the longest, so nothing jumps. */
+	.testi__slides {
+		display: grid;
+	}
+
+	.testi__slide {
+		grid-area: 1 / 1;
+		display: grid;
+		/* Quote, a gap where the avatar row sits, then the name. */
+		grid-template-rows: 1fr var(--av-row) auto;
+		justify-items: center;
+		margin: 0;
+		visibility: hidden;
+		/* Clicks on the text fall through to the half buttons behind it. */
+		pointer-events: none;
+	}
+
+	.testi__slide.is-active {
+		visibility: visible;
+	}
+
+	blockquote {
+		grid-row: 1;
+		padding-inline: 26px; /* clear of the 44px chevrons on narrow screens */
+		align-self: center;
+		max-width: 30ch;
+		margin: 24px auto 28px;
+		font: 600 20px/1.4 var(--font-sans);
+		letter-spacing: -0.01em;
+	}
+
+	/* Each half of the card is one big button. Its chevron is hidden at rest and fades in only on
+	   hover or keyboard focus of that half; touch screens rely on tap and swipe. */
+	.testi__half {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		z-index: 1;
+		width: calc(50% + var(--testi-pad));
+		padding: 0 2px;
+		border: 0;
+		border-radius: 16px;
+		background: transparent;
+		color: var(--color-action);
+		display: flex;
+		align-items: center;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	.testi__half[hidden] {
+		display: none;
+	}
+
+	.testi__half--prev {
+		left: calc(-1 * var(--testi-pad));
+		justify-content: flex-start;
+		cursor: w-resize;
+	}
+
+	.testi__half--next {
+		right: calc(-1 * var(--testi-pad));
+		justify-content: flex-end;
+		cursor: e-resize;
+	}
+
+	.testi__half :global(.testi__hint) {
+		width: 44px;
+		height: 44px;
+		opacity: 0;
+		transition: opacity 0.2s;
+	}
+
+	.testi__half:hover :global(.testi__hint),
+	.testi__half:focus-visible :global(.testi__hint) {
+		opacity: 1;
+	}
+
+	.testi__half:focus-visible {
+		outline: 2px solid var(--color-action);
+		outline-offset: -2px;
+	}
+
+	/* Avatars sit above the halves, in the gap between quote and name. The whole row catches
+	   clicks, so a click between avatars never triggers a half. */
+	.testi__avatars {
+		position: absolute;
+		z-index: 2;
+		left: 50%;
+		bottom: calc(var(--who-height) + 12px);
+		width: min(100%, 300px);
+		height: var(--av-row);
+		transform: translateX(-50%);
+	}
+
+	.testi__avatars[hidden] {
+		display: none;
+	}
+
+	.testi__av {
+		position: absolute;
+		top: 0;
+		left: 50%;
+		width: 60px;
+		height: 60px;
+		padding: 0;
+		border-radius: 50%;
+		border: 2px solid #fff;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 18px;
+		font-weight: 700;
+		background: #fff;
+		color: var(--color-action);
+		/* Same timing as the script, so the active state changes in step with the move. */
+		transition:
+			background-color 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+			color 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+			box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	.testi__av.is-current {
+		background: var(--color-action);
+		color: #fff;
+		box-shadow:
+			0 0 0 3px var(--color-surface-mint),
+			0 0 0 5px var(--color-action);
+	}
+
+	.testi__av.is-out,
+	.testi__av.is-far {
+		visibility: hidden;
+	}
+
+	.testi__av:focus-visible {
+		outline: 3px solid var(--color-action);
+		outline-offset: 4px;
+	}
+
+	.testi__who {
+		grid-row: 3;
+		display: grid;
+		align-content: start;
+		height: var(--who-height);
+		margin-top: 12px;
+		font-size: 14px;
+		line-height: 21px;
+	}
+
+	.testi__who b {
+		font-size: 15px;
+		line-height: 22px;
+	}
+
+	.testi__who span {
+		color: var(--color-text-muted);
+	}
+
+	.testi__who .testi__stars {
+		display: flex;
+		justify-content: center;
+		align-items: center;
+		gap: 2px;
+		height: 21px;
+		margin-top: 4px;
+		color: var(--color-action);
+	}
+
+	@media (min-width: 900px) {
+		.testi {
+			padding: 80px var(--testi-pad);
+		}
+
+		blockquote {
+			padding-inline: 0;
+			font-size: 28px;
+			max-width: 34ch;
+		}
+
+		.testi__av.is-far {
+			visibility: visible;
+		}
+
+		.testi {
+			--testi-pad: 120px;
+		}
+
+		.testi__half {
+			padding: 0 36px;
+		}
+
+		.testi__half :global(.testi__hint) {
+			width: 64px;
+			height: 64px;
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.testi {
+			--testi-pad: 18px;
+			padding: 44px var(--testi-pad);
+		}
+		.testi__stage {
+			--av-row: 54px;
+			--who-height: 62px;
+		}
+		blockquote {
+			padding-inline: 23px;
+			margin: 22px auto 26px;
+			font: 600 18px/1.4 var(--font-sans);
+		}
+		.testi__half {
+			padding: 0 2px;
+		}
+		.testi__half :global(.testi__hint) {
+			width: 40px;
+			height: 40px;
+		}
+		.testi__avatars {
+			bottom: calc(var(--who-height) + 11px);
+			width: min(100%, 270px);
+			height: var(--av-row);
+		}
+		.testi__av {
+			top: 0;
+			left: 50%;
+			width: 54px;
+			height: 54px;
+			padding: 0;
+			font-size: 16px;
+			font-weight: 700;
+		}
+		.testi__who {
+			height: var(--who-height);
+			margin-top: 11px;
+			font-size: 13px;
+			line-height: 19px;
+		}
+		.testi__who b {
+			font-size: 14px;
+			line-height: 20px;
+		}
+		.testi__who .testi__stars {
+			height: 19px;
+			margin-top: 4px;
+		}
+		.testi {
+			padding: 72px var(--testi-pad);
+		}
+		blockquote {
+			padding-inline: 0;
+			font-size: 25px;
+		}
+		.testi {
+			--testi-pad: 108px;
+		}
+		.testi__half {
+			padding: 0 32px;
+		}
+		.testi__half :global(.testi__hint) {
+			width: 58px;
+			height: 58px;
+		}
+	}
+</style>

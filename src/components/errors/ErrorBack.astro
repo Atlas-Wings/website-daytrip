@@ -1,0 +1,44 @@
+---
+import { errorBack } from '../../data/sample/errors';
+
+// "Go back" on the error pages (404, 500): a plain link home, so it works without JS. With JS,
+// when the visitor came from a page on this site, it goes back to that page instead.
+// "Back" on phones under 480px; screen readers always hear "Go back".
+---
+
+<a class="err-btn err-back" href={errorBack.href} aria-label={errorBack.label}>
+	<!-- Iconsax arrow-left (Bulk look: the shaft at 40%). Inline, so the shared sprite stays as it is. -->
+	<svg class="err-btn__icon err-back__arrow" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+		<path d="M9.57 5.93 3.5 12l6.07 6.07"></path>
+		<path d="M20.5 12H3.67" opacity="0.4"></path>
+	</svg>
+	<span class="err-btn__long">{errorBack.label}</span>
+	<span class="err-btn__short">{errorBack.short}</span>
+</a>
+
+<style>
+	.err-back__arrow {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+</style>
+
+<script>
+	for (const back of document.querySelectorAll<HTMLAnchorElement>('.err-back')) {
+		back.addEventListener('click', (event) => {
+			let sameSite = false;
+			try {
+				sameSite = document.referrer !== '' && new URL(document.referrer).origin === location.origin;
+			} catch {
+				sameSite = false;
+			}
+			if (sameSite && history.length > 1) {
+				event.preventDefault();
+				history.back();
+			}
+		});
+	}
+</script>

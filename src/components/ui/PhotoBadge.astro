@@ -1,0 +1,41 @@
+---
+import type { IconName } from '../../data/types';
+import Icon from './Icon.astro';
+
+/**
+ * Small dark pill laid over a photo: the guide card's view count and the trip card's badge.
+ * One component so both always look the same. The parent positions it (pass `class`).
+ */
+interface Props {
+	icon?: IconName;
+	class?: string;
+}
+
+const { icon, class: className } = Astro.props;
+---
+
+<span class:list={['photo-badge', className]}>
+	{icon && <Icon name={icon} size={12} class="photo-badge__icon" />}
+	<slot />
+</span>
+
+<style>
+	/* 55% black under white text stays ≥ 4.7:1 even over a white photo. */
+	.photo-badge {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--photo-badge-gap);
+		padding: var(--photo-badge-padding);
+		border-radius: var(--radius-pill);
+		background: var(--photo-badge-bg);
+		color: #fff;
+		font: 600 var(--photo-badge-size) / var(--photo-badge-leading) var(--font-sans);
+		white-space: nowrap;
+	}
+
+	.photo-badge :global(.photo-badge__icon) {
+		flex: none;
+		width: var(--photo-badge-icon);
+		height: var(--photo-badge-icon);
+	}
+</style>

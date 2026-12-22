@@ -1,0 +1,90 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+type Variant = 'primary' | 'light' | 'outline';
+
+interface Props {
+	href?: string;
+	variant?: Variant;
+	size?: 'sm' | 'md' | 'lg';
+	/** Render a non-interactive span (for a button look inside a larger link). */
+	as?: 'a' | 'button' | 'span';
+	type?: HTMLAttributes<'button'>['type'];
+	class?: string;
+}
+
+const { href, variant = 'primary', size = 'md', as, type = 'button', class: className } = Astro.props;
+const tag = as ?? (href ? 'a' : 'button');
+const classes = ['btn', `btn--${variant}`, `btn--${size}`, className];
+---
+
+{tag === 'a' && <a class:list={classes} href={href}><slot /></a>}
+{tag === 'button' && <button class:list={classes} type={type}><slot /></button>}
+{tag === 'span' && <span class:list={classes}><slot /></span>}
+
+<style>
+	.btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
+		border: 0;
+		border-radius: var(--radius-pill);
+		font: 600 15px/1 var(--font-sans);
+		padding: 14px 22px;
+		white-space: nowrap;
+		transition: background-color 0.15s;
+	}
+
+	.btn--sm {
+		height: var(--control-height-sm);
+		padding: 0 16px;
+		font-size: 13px;
+	}
+
+	.btn--lg {
+		padding: 16px 26px;
+	}
+
+	.btn--primary {
+		background: var(--color-action);
+		color: var(--color-on-action);
+	}
+
+	.btn--primary:hover,
+	a:hover > .btn--primary {
+		background: var(--color-action-hover);
+	}
+
+	.btn--light {
+		background: #fff;
+		color: var(--color-text);
+	}
+
+	.btn--outline {
+		background: transparent;
+		color: var(--color-action);
+		box-shadow: inset 0 0 0 1.5px var(--color-action);
+	}
+
+	.btn--outline:hover {
+		background: var(--color-surface-mint);
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.btn {
+			gap: 7px;
+			font: 600 14px/1 var(--font-sans);
+			padding: 13px 20px;
+		}
+		.btn--sm {
+			padding: 0 14px;
+			font-size: 12px;
+		}
+		.btn--lg {
+			padding: 14px 23px;
+		}
+	}
+</style>

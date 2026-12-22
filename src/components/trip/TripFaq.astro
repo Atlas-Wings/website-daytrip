@@ -1,0 +1,211 @@
+---
+import TripSection from './TripSection.astro';
+import type { TripDetail } from '../../data/types';
+import { tripPageCopy } from '../../data/sample/trip-details';
+
+// FAQ as native <details> accordions: the answers stay in the HTML, keyboard and screen reader
+// support come built in. One question open at a time (the native name group without JS). A small
+// script animates the height (shadcn/ui Accordion feel); with reduced motion it is instant.
+// The page outputs the FAQPage JSON-LD.
+// Other pages (category hubs) pass `items` and `title` instead of a trip.
+// The FAQ page shows several of these on one page: it passes `sectionId` (unique H2 id) and an `id`
+// per question (deep links such as /en/faq#can-i-pay-in-cash).
+interface Props {
+	trip?: TripDetail;
+	items?: { question: string; answer: string; id?: string }[];
+	title?: string;
+	sectionId?: string;
+}
+
+const { trip, items = trip?.faq ?? [], title = tripPageCopy.headings.faq, sectionId = 'faq' } = Astro.props;
+---
+
+<TripSection id={sectionId} title={title}>
+	<div class="faq" data-faq>
+		{
+			items.map((item) => (
+				<details class="faq__item" name="trip-faq" id={item.id}>
+					<summary>
+						<h3>{item.question}</h3>
+						<svg class="faq__chevron" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+							<path d="M5 7.5l5 5 5-5" />
+						</svg>
+					</summary>
+					<div class="faq__body">
+						<p>{item.answer}</p>
+					</div>
+				</details>
+			))
+		}
+	</div>
+</TripSection>
+
+<style>
+	/* Separators only between questions. */
+	.faq__item + .faq__item {
+		border-top: 1px solid var(--color-border);
+	}
+
+	summary {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
+		padding: 16px 0;
+		list-style: none;
+		cursor: pointer;
+	}
+
+	.faq__item:first-child summary {
+		padding-top: 4px;
+	}
+
+	summary::-webkit-details-marker {
+		display: none;
+	}
+
+	h3 {
+		font-size: 16px;
+		font-weight: 600;
+	}
+
+	summary:hover h3 {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	/* Chevron: points down when closed, turns 180deg when open (same 200ms ease-out as the panel). */
+	.faq__chevron {
+		flex: none;
+		width: 20px;
+		height: 20px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.8;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		transition: transform 200ms ease-out;
+	}
+
+	.faq__item[open] .faq__chevron {
+		transform: rotate(180deg);
+	}
+
+	.faq__body {
+		overflow: hidden;
+	}
+
+	.faq__body p {
+		padding-bottom: 16px;
+		color: var(--color-text-muted);
+		line-height: 1.6;
+	}
+
+	.faq__item:last-child .faq__body p {
+		padding-bottom: 4px;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.faq__chevron {
+			transition: none;
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		summary {
+			gap: 14px;
+			padding: 14px 0;
+		}
+		.faq__item:first-child summary {
+			padding-top: 4px;
+		}
+		h3 {
+			font-size: 14px;
+			font-weight: 600;
+		}
+		.faq__chevron {
+			width: 18px;
+			height: 18px;
+		}
+		.faq__body p {
+			padding-bottom: 14px;
+			line-height: 1.6;
+		}
+		.faq__item:last-child .faq__body p {
+			padding-bottom: 4px;
+		}
+	}
+</style>
+
+<script>
+	// One open at a time, opening and closing animated: height and a slight fade/slide, 200ms ease-out.
+	const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+	const timing: KeyframeAnimationOptions = { duration: 200, easing: 'ease-out' };
+
+	for (const faq of document.querySelectorAll<HTMLElement>('[data-faq]')) {
+		const items = [...faq.querySelectorAll<HTMLDetailsElement>('details')];
+		const running = new Map<HTMLDetailsElement, Animation>();
+		const closing = new Set<HTMLDetailsElement>();
+		const bodyOf = (item: HTMLDetailsElement) => item.querySelector<HTMLElement>('.faq__body')!;
+		const chevronOf = (item: HTMLDetailsElement) => item.querySelector<SVGElement>('.faq__chevron');
+		const isOpen = (item: HTMLDetailsElement) => item.open && !closing.has(item);
+
+		// The script handles exclusivity itself, so it can animate the other question closing.
+		for (const item of items) item.removeAttribute('name');
+
+		const animate = (item: HTMLDetailsElement, frames: Keyframe[], done?: () => void) => {
+			running.get(item)?.cancel();
+			const animation = bodyOf(item).animate(frames, timing);
+			running.set(item, animation);
+			animation.onfinish = () => {
+				running.delete(item);
+				done?.();
+			};
+		};
+
+		const open = (item: HTMLDetailsElement) => {
+			// Mid-close: start from where it is. Closed: from 0 (a closed <details> may still report
+			// its content's height, so it is not measured).
+			const from = item.open ? bodyOf(item).getBoundingClientRect().height : 0;
+			closing.delete(item);
+			chevronOf(item)?.removeAttribute('style');
+			item.open = true; // also turns the chevron up
+			const to = bodyOf(item).scrollHeight;
+			animate(item, [
+				{ height: `${from}px`, opacity: from ? 1 : 0, transform: from ? 'none' : 'translateY(-4px)' },
+				{ height: `${to}px`, opacity: 1, transform: 'none' },
+			]);
+		};
+
+		const close = (item: HTMLDetailsElement) => {
+			const from = bodyOf(item).getBoundingClientRect().height;
+			closing.add(item);
+			chevronOf(item)?.setAttribute('style', 'transform: none'); // chevron back down now
+			animate(item, [
+				{ height: `${from}px`, opacity: 1, transform: 'none' },
+				{ height: '0px', opacity: 0, transform: 'translateY(-4px)' },
+			], () => {
+				item.open = false;
+				closing.delete(item);
+				chevronOf(item)?.removeAttribute('style');
+			});
+		};
+
+		for (const item of items) {
+			item.querySelector('summary')!.addEventListener('click', (event) => {
+				event.preventDefault();
+				const opening = !isOpen(item);
+				if (reduce.matches) {
+					for (const other of items) other.open = other === item ? opening : false;
+					return;
+				}
+				if (opening) {
+					for (const other of items) if (other !== item && isOpen(other)) close(other);
+					open(item);
+				} else close(item);
+			});
+		}
+	}
+</script>

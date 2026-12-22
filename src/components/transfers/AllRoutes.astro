@@ -1,0 +1,89 @@
+---
+import { transferRoutes, transfersHub } from '../../data/sample/transfers';
+import { routeHref, routeLabel } from '../../lib/transfers';
+
+// "All transfer routes": every route as a plain text link, grouped by type (internal linking).
+const groups = transfersHub.allRoutes.groups
+	.map((group) => ({ ...group, routes: transferRoutes.filter((r) => r.type === group.type) }))
+	.filter((group) => group.routes.length);
+---
+
+<div class="all-routes">
+	{
+		groups.map((group) => (
+			<div class="all-routes__group">
+				<h3 id={`routes-${group.type}`}>{group.title}</h3>
+				<ul aria-labelledby={`routes-${group.type}`}>
+					{group.routes.map((route) => (
+						<li>
+							<a href={routeHref(route)}>{routeLabel(route)} transfer</a>
+						</li>
+					))}
+				</ul>
+			</div>
+		))
+	}
+</div>
+
+<style>
+	.all-routes {
+		display: grid;
+		gap: 28px;
+	}
+
+	h3 {
+		margin-bottom: 10px;
+		font: 700 17px/1.3 var(--font-sans);
+	}
+
+	ul {
+		display: grid;
+		gap: 8px;
+		font-size: 15px;
+		color: var(--color-text-muted);
+	}
+
+	/* Same as the popular links: brand green and underline on hover and keyboard focus. */
+	a {
+		transition: color 150ms ease;
+	}
+
+	a:hover,
+	a:focus-visible {
+		color: var(--color-brand-primary);
+		text-decoration: underline;
+		text-underline-offset: 2px;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		a {
+			transition: none;
+		}
+	}
+
+	@media (min-width: 768px) {
+		.all-routes {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: 32px;
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.all-routes {
+			gap: 26px;
+		}
+		h3 {
+			margin-bottom: 9px;
+			font: 700 15px/1.3 var(--font-sans);
+		}
+		ul {
+			gap: 7px;
+			font-size: 14px;
+		}
+		.all-routes {
+			gap: 28px;
+		}
+	}
+</style>

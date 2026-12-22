@@ -1,0 +1,310 @@
+---
+import SpotArt from '../ui/SpotArt.astro';
+import { trustPoints } from '../../data/sample/home';
+---
+
+<!-- The item titles are styled text, not headings: the page's H2s are its real sections.
+     The section's label gives screen readers the context. -->
+<section class="container trust" aria-label="Why book with us" data-trust>
+	<!-- Phones (under 600px): a one-item slider that moves on every 4s (the hero's timing and dots);
+	     swipe is native scroll-snap. 600px and up: the plain grid, the dots are not shown. -->
+	<ul class="trust__list" id="trust-list">
+		{
+			trustPoints.map((point, i) => (
+				<li>
+					{/* Pastel "motion" shape behind each drawing, in order: trust-shape-1 to -4. */}
+					<SpotArt class="trust__art" drawing={point.art} shape={`trust-shape-${i + 1}`} shapeOffset={point.shapeOffset} loading="eager" />
+					<p class="trust__title">{point.title}</p>
+					<p class="trust__text">{point.text}</p>
+				</li>
+			))
+		}
+	</ul>
+	<div class="trust__dots">
+		{
+			trustPoints.map((_, i) => (
+				<button
+					type="button"
+					class="trust__dot"
+					data-dot={i}
+					aria-controls="trust-list"
+					aria-label={`Show item ${i + 1} of ${trustPoints.length}`}
+					aria-current={i === 0 ? 'true' : undefined}
+				/>
+			))
+		}
+	</div>
+</section>
+
+<script>
+	import { loopCarousel } from '../../lib/carousel';
+
+	const DELAY = 4000; // same as the hero; matches --hero-interval
+	const root = document.querySelector<HTMLElement>('[data-trust]');
+	const phone = window.matchMedia('(max-width: 599px)');
+
+	if (root) {
+		const track = root.querySelector<HTMLElement>('.trust__list')!;
+		const dots = [...root.querySelectorAll<HTMLButtonElement>('[data-dot]')];
+		let carousel: ReturnType<typeof loopCarousel> | null = null;
+		let timer = 0;
+		let playing = true; // a dot chosen by hand stops autoplay, like the hero
+		let holding = false; // finger or focus on the slider
+		let visible = false;
+
+		const restartFill = (dot: HTMLElement) => {
+			dots.forEach((d) => d.classList.remove('is-timing'));
+			if (!playing) return;
+			void dot.offsetWidth;
+			dot.classList.add('is-timing');
+		};
+
+		const sync = () => {
+			clearTimeout(timer);
+			timer = 0;
+			const run = carousel && phone.matches && playing && !holding && visible;
+			root.classList.toggle('is-held', !run);
+			if (run) timer = window.setTimeout(() => carousel!.go(1), DELAY);
+		};
+
+		const start = () => {
+			if (carousel || !phone.matches) return;
+			carousel = loopCarousel({
+				track,
+				onChange: (index) => {
+					dots.forEach((d, i) => (i === index ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current')));
+					restartFill(dots[index]);
+					sync();
+				},
+			});
+		};
+
+		start();
+		phone.addEventListener('change', () => {
+			start();
+			sync();
+		});
+
+		// Only runs while on screen, so it never moves on unseen.
+		new IntersectionObserver(([entry]) => {
+			visible = entry.isIntersecting;
+			if (visible && carousel) restartFill(dots[carousel.index]);
+			sync();
+		}).observe(root);
+
+		dots.forEach((dot, i) =>
+			dot.addEventListener('click', () => {
+				if (!carousel) return;
+				playing = false;
+				const steps = i - carousel.index;
+				for (let k = 0; k < Math.abs(steps); k++) carousel.go(Math.sign(steps));
+				dots.forEach((d) => d.classList.remove('is-timing'));
+				sync();
+			}),
+		);
+
+		// Hold while a finger is on the slider; the swipe's own scroll then restarts the clock.
+		track.addEventListener('pointerdown', () => ((holding = true), sync()), { passive: true });
+		const release = () => {
+			if (!holding) return;
+			holding = false;
+			if (carousel) restartFill(dots[carousel.index]);
+			sync();
+		};
+		window.addEventListener('pointerup', release, { passive: true });
+		window.addEventListener('pointercancel', release, { passive: true });
+	}
+</script>
+
+<style>
+	.trust {
+		padding-block: var(--trust-pad-top) 0;
+		margin-bottom: var(--trust-pull);
+	}
+
+	.trust__list {
+		display: grid;
+		grid-template-columns: 1fr;
+		gap: var(--trust-row-gap) 32px;
+		text-align: center;
+	}
+
+	li {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+
+	/* Drawing on its shape (SpotArt), sized even while the file is missing. */
+	li :global(.trust__art) {
+		--spot-size: var(--trust-art);
+		margin-bottom: var(--trust-art-gap);
+	}
+
+	.trust__title {
+		font: 700 var(--trust-title-size) / var(--trust-title-leading) var(--font-sans);
+		margin: 0 0 var(--trust-title-gap);
+	}
+
+	.trust__text {
+		max-width: 30ch;
+		font-size: var(--trust-text-size);
+		line-height: var(--trust-text-leading);
+		color: var(--color-text-muted);
+	}
+
+	/* Phones: one item at a time in a scroll-snap strip. */
+	@media (max-width: 599px) {
+		.trust__list {
+			display: flex;
+			gap: 0;
+			overflow-x: auto;
+			overscroll-behavior-x: contain;
+			scroll-snap-type: x mandatory;
+			scrollbar-width: none;
+		}
+
+		.trust__list::-webkit-scrollbar {
+			display: none;
+		}
+
+		li {
+			flex: 0 0 100%;
+			scroll-snap-align: start;
+			scroll-snap-stop: always;
+			padding-inline: 8px;
+		}
+	}
+
+	/* The hero's dots, in ink on white: a 6px circle, the active one an 18px pill whose green fill
+	   is the timer. 24px-tall hit areas. */
+	.trust__dots {
+		display: flex;
+		justify-content: center;
+		margin-top: 8px;
+	}
+
+	.trust__dot {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: calc(var(--hero-dot) + var(--hero-dot-gap));
+		height: var(--hero-control-hit);
+		padding: 0;
+		border: 0;
+		background: none;
+		cursor: pointer;
+	}
+
+	.trust__dot[aria-current='true'] {
+		width: calc(var(--hero-dot-active) + var(--hero-dot-gap));
+	}
+
+	.trust__dot::before {
+		content: '';
+		width: var(--hero-dot);
+		height: var(--hero-dot);
+		border-radius: var(--radius-pill);
+		background: var(--color-border);
+		transition: width 0.3s ease;
+	}
+
+	.trust__dot[aria-current='true']::before {
+		width: var(--hero-dot-active);
+	}
+
+	.trust__dot::after {
+		content: '';
+		position: absolute;
+		top: 50%;
+		left: calc(var(--hero-dot-gap) / 2);
+		width: var(--hero-dot-active);
+		height: var(--hero-dot);
+		margin-top: calc(var(--hero-dot) / -2);
+		border-radius: var(--radius-pill);
+		background: var(--color-action);
+		transform: scaleX(0);
+		transform-origin: left;
+		visibility: hidden;
+	}
+
+	.trust__dot[aria-current='true']::after {
+		visibility: visible;
+		transform: scaleX(1);
+	}
+
+	.trust__dot[aria-current='true'].is-timing::after {
+		animation: trust-fill var(--hero-interval) linear forwards;
+	}
+
+	.trust.is-held .trust__dot::after {
+		animation-play-state: paused;
+	}
+
+	@keyframes trust-fill {
+		from {
+			transform: scaleX(0);
+		}
+
+		to {
+			transform: scaleX(1);
+		}
+	}
+
+	.trust__dot:focus-visible {
+		outline: 2px solid var(--color-action);
+		outline-offset: 0;
+		border-radius: var(--radius-pill);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.trust__dot::before {
+			transition: none;
+		}
+	}
+
+	@media (min-width: 600px) {
+		.trust__list {
+			grid-template-columns: repeat(2, 1fr);
+		}
+
+		.trust__dots,
+		li[data-clone] {
+			display: none;
+		}
+	}
+
+	@media (min-width: 900px) {
+		/* Content capped at 1280px, centred; the usual side padding stays outside it. */
+		.trust {
+			max-width: calc(var(--trust-max) + 2 * var(--space-gutter-lg));
+			padding-block: var(--trust-pad-top-lg) 0;
+			margin-bottom: var(--trust-pull-lg);
+		}
+
+		.trust__list {
+			grid-template-columns: repeat(4, 1fr);
+		}
+
+		li :global(.trust__art) {
+			--spot-size: var(--trust-art-lg);
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.trust__list {
+			gap: var(--trust-row-gap) 28px;
+		}
+		.trust__dots {
+			margin-top: 7px;
+		}
+		.trust__dot::after {
+			margin-top: calc(var(--hero-dot) / -2);
+		}
+		.trust {
+			margin-bottom: var(--trust-pull-lg);
+		}
+	}
+</style>

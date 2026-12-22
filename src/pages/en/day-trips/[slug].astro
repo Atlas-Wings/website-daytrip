@@ -1,0 +1,102 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../../components/trip/Breadcrumbs.astro';
+import TripTitle from '../../../components/trip/TripTitle.astro';
+import TripGallery from '../../../components/trip/TripGallery.astro';
+import BookingBox from '../../../components/trip/BookingBox.astro';
+import TripOverview from '../../../components/trip/TripOverview.astro';
+import TripIncluded from '../../../components/trip/TripIncluded.astro';
+import TripPickup from '../../../components/trip/TripPickup.astro';
+import TripTimeline from '../../../components/trip/TripTimeline.astro';
+import TripGoodToKnow from '../../../components/trip/TripGoodToKnow.astro';
+import TripPolicyCards from '../../../components/trip/TripPolicyCards.astro';
+import TripFaq from '../../../components/trip/TripFaq.astro';
+import TripReviews from '../../../components/trip/TripReviews.astro';
+import TripJsonLd from '../../../components/trip/TripJsonLd.astro';
+import SimilarTrips from '../../../components/trip/SimilarTrips.astro';
+import PopularLinks from '../../../components/home/PopularLinks.astro';
+import type { NavLink, TripDetail } from '../../../data/types';
+import { tripDetails } from '../../../data/sample/trip-details';
+import { homeHref, hubLinks } from '../../../data/navigation';
+
+export function getStaticPaths() {
+	return tripDetails.map((trip) => ({ params: { slug: trip.slug }, props: { trip } }));
+}
+
+interface Props {
+	trip: TripDetail;
+}
+
+const { trip } = Astro.props;
+const path = `${hubLinks.dayTrips.href}/${trip.slug}`;
+const crumbs: NavLink[] = [{ label: 'Home', href: homeHref }, hubLinks.dayTrips, { label: trip.shortTitle, href: path }];
+---
+
+<BaseLayout title={trip.seo.title} description={trip.seo.description} lang="en" canonicalPath={path}>
+	<TripJsonLd slot="head" trip={trip} crumbs={crumbs} />
+
+	<div class="container">
+		<Breadcrumbs items={crumbs} />
+		<TripTitle trip={trip} />
+
+		<!-- From 1024px: the gallery and the sections on the left, the booking box on the right,
+		     level with the top of the gallery and sticky from there. -->
+		<div class="trip-layout">
+			<div class="trip-layout__content">
+				<div class="trip-layout__gallery">
+					<TripGallery trip={trip} />
+				</div>
+				<TripOverview trip={trip} />
+				<TripIncluded trip={trip} />
+				<TripPickup trip={trip} />
+				<TripTimeline trip={trip} />
+				<TripGoodToKnow trip={trip} />
+				<TripPolicyCards trip={trip} />
+				<TripFaq trip={trip} />
+				<TripReviews trip={trip} />
+			</div>
+			<div class="trip-layout__aside">
+				<BookingBox trip={trip} />
+			</div>
+		</div>
+	</div>
+
+	<SimilarTrips trip={trip} />
+	<PopularLinks />
+</BaseLayout>
+
+<style>
+	.trip-layout__content {
+		max-width: var(--trip-content-max);
+	}
+
+	.trip-layout__gallery {
+		margin-bottom: 32px;
+	}
+
+	@media (min-width: 1024px) {
+		.trip-layout {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) var(--trip-aside);
+			gap: var(--trip-columns-gap);
+		}
+
+		.trip-layout__content {
+			max-width: none;
+		}
+
+		.trip-layout__gallery {
+			--gallery-ratio: 16 / 9;
+			margin-bottom: 40px;
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.trip-layout__gallery {
+			margin-bottom: 28px;
+			margin-bottom: 36px;
+		}
+	}
+</style>

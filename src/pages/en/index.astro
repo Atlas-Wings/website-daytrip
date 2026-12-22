@@ -1,0 +1,33 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import HomeHero from '../../components/home/HomeHero.astro';
+import TrustRow from '../../components/home/TrustRow.astro';
+import TripGrid from '../../components/home/TripGrid.astro';
+import PromoBand from '../../components/home/PromoBand.astro';
+import WhyUs from '../../components/home/WhyUs.astro';
+import WhereWeGo from '../../components/home/WhereWeGo.astro';
+import TransferPromo from '../../components/home/TransferPromo.astro';
+import Testimonials from '../../components/home/Testimonials.astro';
+import GuidesRow from '../../components/home/GuidesRow.astro';
+import PopularLinks from '../../components/home/PopularLinks.astro';
+import { depositBand } from '../../data/sample/home';
+
+// Title and description: strategy/seo/technical-seo-spec.md §3.
+const title = 'Day Trips, Desert Tours & Transfers from Marrakech | DayTrip';
+const description =
+	'Book day trips, desert tours and airport transfers in Marrakech with a local operator. Private & small-group, free cancellation, pay online.';
+---
+
+<BaseLayout title={title} description={description} lang="en" canonicalPath="/en">
+	<HomeHero />
+	<TrustRow />
+	<TripGrid />
+	{/* Shown only if deposits are offered. */}
+	<PromoBand art="deposit-calendar" {...depositBand} />
+	<WhyUs />
+	<TransferPromo />
+	<WhereWeGo />
+	<Testimonials />
+	<GuidesRow />
+	<PopularLinks />
+</BaseLayout>

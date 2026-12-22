@@ -1,0 +1,477 @@
+---
+import { Picture } from 'astro:assets';
+import type { Trip, TripCategory } from '../../data/types';
+import Icon from './Icon.astro';
+import PhotoBadge from './PhotoBadge.astro';
+import { formatPrice } from '../../lib/format';
+
+interface Props {
+	trip: Trip;
+}
+
+const { trip } = Astro.props;
+
+const typeLabel: Record<TripCategory, string> = {
+	'day-trips': 'Day trip',
+	activities: 'Activity',
+	tours: 'Desert tour',
+	transfers: 'Transfer',
+};
+// "Day trip · 10 h · Small group": type and duration, then the group fact, which a card
+// drops when it doesn't fit next to the rating (see .trip-card__overline).
+const [duration, group] = trip.meta.map((item) => item.label);
+const overlineMain = [typeLabel[trip.category], duration].filter(Boolean).join(' · ');
+const reviews = trip.reviewCount.toLocaleString('en-GB');
+const multi = trip.images.length > 1;
+---
+
+<article class="trip-card">
+	<!-- Photo carousel: a scroll-snap track, so touch swipe is native. Each photo is a copy of the card
+	     link (out of the tab order and hidden from screen readers: the title link is the one they use),
+	     so clicking a photo opens the trip while the track still takes swipes. -->
+	<div class="trip-card__media" data-card-carousel={multi ? '' : undefined}>
+		<ul class="trip-card__track" id={`${trip.id}-photos`} tabindex="-1">
+			{
+				trip.images.map((image, i) => (
+					<li class="trip-card__slide">
+						<a href={trip.href} tabindex="-1" aria-hidden="true">
+							<Picture
+								class="trip-card__img"
+								src={image.src}
+								width={image.width}
+								height={image.height}
+								alt={image.alt}
+								widths={[320, 480, 680, 900]}
+								sizes="(min-width: 1440px) 313px, (min-width: 1200px) calc((100vw - 188px) / 4), (min-width: 900px) calc((100vw - 168px) / 3), (min-width: 640px) calc((100vw - 52px) / 2), calc(100vw - 32px)"
+								formats={['avif']}
+								fallbackFormat="webp"
+								loading="lazy"
+								decoding="async"
+								data-slide={i}
+							/>
+						</a>
+					</li>
+				))
+			}
+		</ul>
+		{
+			multi && (
+				<>
+					<button class="trip-card__nav trip-card__nav--prev" type="button" aria-label="Previous photo" aria-controls={`${trip.id}-photos`} data-dir="-1" hidden>
+						<Icon name="left" size={28} />
+					</button>
+					<button class="trip-card__nav trip-card__nav--next" type="button" aria-label="Next photo" aria-controls={`${trip.id}-photos`} data-dir="1" hidden>
+						<Icon name="right" size={28} />
+					</button>
+					<div class="trip-card__dots" aria-hidden="true" hidden>
+						{trip.images.map((_, i) => (
+							<span class:list={['trip-card__dot', { 'is-active': i === 0 }]} />
+						))}
+					</div>
+				</>
+			)
+		}
+		{trip.badge && <PhotoBadge class="trip-card__badge">{trip.badge}</PhotoBadge>}
+		<!-- Wishlist is not built yet: the button is a visual placeholder. -->
+		<button class="trip-card__save" type="button" aria-label={`Save ${trip.title}`}>
+			<Icon name="heart" size={18} class="trip-card__heart" />
+		</button>
+	</div>
+	<div class="trip-card__body">
+		<div class="trip-card__top">
+			<p class="trip-card__overline">
+				<span>{overlineMain}</span>{group && <span class="trip-card__group">· {group}</span>}
+			</p>
+			<p class="trip-card__rating">
+				<Icon name="star" size={14} />
+				<span aria-hidden="true">{trip.rating.toFixed(1)} <span class="trip-card__count">({reviews})</span></span>
+				<span class="sr-only">Rated {trip.rating.toFixed(1)} out of 5 from {reviews} reviews</span>
+			</p>
+		</div>
+		<h3><a href={trip.href}>{trip.title}</a></h3>
+		{
+			trip.freeCancellation && (
+				<p class="trip-card__cancel">
+					<Icon name="check" size={14} />
+					Free cancellation
+				</p>
+			)
+		}
+		<p class="trip-card__price">
+			From {formatPrice(trip.priceFrom)} per {trip.priceUnit}
+		</p>
+	</div>
+</article>
+
+<style>
+	.trip-card {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		color: var(--color-text);
+	}
+
+	.trip-card__media {
+		position: relative;
+		aspect-ratio: 1 / 1;
+		border-radius: var(--radius-card);
+		overflow: hidden;
+		background: var(--color-surface);
+	}
+
+	/* A light dark layer over the photos (under the badge, heart, chevrons and dots). It clears on
+	   hover or focus of the card, so the photo brightens. Clicks and swipes pass through. */
+	.trip-card__media::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: 2;
+		background: var(--card-shade);
+		pointer-events: none;
+		transition: opacity var(--card-shade-fade) ease;
+	}
+
+	.trip-card:hover .trip-card__media::after,
+	.trip-card:focus-within .trip-card__media::after {
+		opacity: 0;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.trip-card__media::after {
+			transition: none;
+		}
+	}
+
+	/* Above the card's link overlay (z-index 1) so it takes swipes; its photos are links themselves. */
+	.trip-card__track {
+		position: absolute;
+		inset: 0;
+		z-index: 2;
+		display: flex;
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scroll-snap-type: x mandatory;
+		scrollbar-width: none;
+	}
+
+	/* The grid can make the card a fractional width (294.5px at 1366), but scroll positions land on
+	   whole pixels, so a slide edge at 2 × 294.5 can't be reached and a sliver of the next photo
+	   shows. Rounding the strip up to a whole pixel makes every slide edge reachable; the rounded,
+	   clipped photo box hides the extra fraction of a pixel. */
+	@supports (width: round(up, 100%, 1px)) {
+		.trip-card__track {
+			right: auto;
+			width: round(up, 100%, 1px);
+		}
+	}
+
+	.trip-card__track::-webkit-scrollbar {
+		display: none;
+	}
+
+	.trip-card__slide {
+		position: relative;
+		flex: 0 0 100%;
+		overflow: hidden;
+		scroll-snap-align: start;
+		scroll-snap-stop: always;
+	}
+
+	.trip-card__slide a {
+		display: block;
+		height: 100%;
+	}
+
+	.trip-card :global(.trip-card__img) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform 0.4s;
+	}
+
+	/* Bare white chevrons with a soft shadow, like the testimonials' arrows. With a mouse, both show
+	   while the pointer is over the photo or focus is inside the card, and fade out after. On touch
+	   screens they stay invisible and let taps through (swipe instead). A chevron reached by
+	   keyboard always shows, with its focus ring. */
+	.trip-card__nav {
+		position: absolute;
+		top: 50%;
+		z-index: 3;
+		display: grid;
+		place-items: center;
+		width: var(--card-nav-hit);
+		height: var(--card-nav-hit);
+		margin-top: calc(var(--card-nav-hit) / -2);
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background: none;
+		color: #fff;
+		filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5));
+		cursor: pointer;
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity 0.2s;
+	}
+
+	.trip-card__nav[hidden] {
+		display: none;
+	}
+
+	.trip-card__nav :global(.icon) {
+		width: var(--card-nav-icon);
+		height: var(--card-nav-icon);
+	}
+
+	.trip-card__nav--prev {
+		left: var(--card-nav-inset);
+	}
+
+	.trip-card__nav--next {
+		right: var(--card-nav-inset);
+	}
+
+	/* White ring plus a dark green one outside it: visible on light and dark photos alike. */
+	.trip-card__nav:focus-visible {
+		outline: 2px solid #fff;
+		outline-offset: 0;
+		box-shadow: 0 0 0 4px var(--color-action);
+		opacity: 1;
+		pointer-events: auto;
+	}
+
+	@media (hover: hover) and (pointer: fine) {
+		.trip-card__nav {
+			pointer-events: auto;
+		}
+
+		.trip-card__media:hover .trip-card__nav,
+		.trip-card:focus-within .trip-card__nav {
+			opacity: 1;
+		}
+	}
+
+	/* Tiny dots, same family as the hero's: white, the current one fully opaque. Bottom centre,
+	   clear of the badge (top left) and the heart (top right). */
+	.trip-card__dots {
+		position: absolute;
+		left: 50%;
+		bottom: var(--card-dots-inset);
+		z-index: 3;
+		display: flex;
+		gap: var(--card-dot-gap);
+		transform: translateX(-50%);
+		pointer-events: none;
+		filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.35));
+		transition: opacity 0.2s;
+	}
+
+	.trip-card__dots[hidden] {
+		display: none;
+	}
+
+	/* With a mouse the dots fade in on hover or focus of the card. Touch screens have no hover and
+	   swipe is the only way to find the other photos, so there the dots always show. */
+	@media (hover: hover) {
+		.trip-card__dots {
+			opacity: 0;
+		}
+
+		.trip-card:hover .trip-card__dots,
+		.trip-card:focus-within .trip-card__dots {
+			opacity: 1;
+		}
+	}
+
+	.trip-card__dot {
+		width: var(--card-dot);
+		height: var(--card-dot);
+		border-radius: 50%;
+		background: #fff;
+		opacity: 0.6;
+		transition: opacity 0.2s;
+	}
+
+	.trip-card__dot.is-active {
+		opacity: 1;
+	}
+
+	.trip-card:hover :global(.trip-card__img) {
+		transform: scale(1.04);
+	}
+
+	.trip-card :global(.trip-card__badge) {
+		position: absolute;
+		top: var(--card-inset);
+		left: var(--card-inset);
+		z-index: 3;
+	}
+
+	.trip-card__save {
+		position: absolute;
+		top: var(--card-inset);
+		right: var(--card-inset);
+		z-index: 4;
+		width: var(--card-heart-size);
+		height: var(--card-heart-size);
+		padding: 0;
+		border-radius: 50%;
+		border: 0;
+		background: #fff;
+		box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+		color: var(--color-text);
+		/* Icon dead centre on both axes. The heart path is centred in its 24px viewBox (bbox 2–22 × 3.1–20.9). */
+		display: grid;
+		place-items: center;
+	}
+
+	.trip-card__save :global(.trip-card__heart) {
+		display: block;
+		width: var(--card-heart-icon);
+		height: var(--card-heart-icon);
+	}
+
+	.trip-card__body {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		padding: 10px 0 0;
+	}
+
+	/* One line only. The group fact wraps onto a hidden second line when it doesn't fit,
+	   so each card drops it on its own instead of cutting text or squeezing the rating. */
+	.trip-card__overline {
+		display: flex;
+		flex-wrap: wrap;
+		column-gap: 0.3em;
+		min-width: 0;
+		height: 1.5em;
+		overflow: hidden;
+		font-size: var(--card-meta-size);
+		line-height: 1.5;
+		font-weight: 500;
+		color: var(--color-text-muted);
+		white-space: nowrap;
+	}
+
+	h3 {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
+		overflow: hidden;
+		padding-bottom: var(--clamp-pad);
+		margin-bottom: calc(-1 * var(--clamp-pad));
+		font: 700 var(--card-title-size) / var(--card-title-leading) var(--font-sans);
+	}
+
+	/* The whole card is one link, through the title. */
+	h3 a::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+	}
+
+	.trip-card:hover h3 a {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	h3 a:focus-visible {
+		outline: none;
+	}
+
+	.trip-card:has(h3 a:focus-visible) {
+		outline: 3px solid var(--color-action);
+		outline-offset: 4px;
+		border-radius: var(--radius-card);
+	}
+
+	.trip-card__rating,
+	.trip-card__cancel {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		font-size: var(--card-meta-size);
+	}
+
+	.trip-card__rating {
+		flex: none;
+		gap: 3px;
+		font-weight: 600;
+		white-space: nowrap;
+	}
+
+	/* First row: type line on the left, rating pushed to the right. */
+	.trip-card__top {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		min-width: 0;
+	}
+
+	.trip-card__rating :global(.icon) {
+		color: var(--color-action);
+	}
+
+	.trip-card__count {
+		font-weight: 400;
+		color: var(--color-text-muted);
+	}
+
+	.trip-card__cancel {
+		color: var(--color-action);
+		font-weight: 500;
+	}
+
+	/* Pinned to the bottom so prices line up across a row of cards. */
+	.trip-card__price {
+		margin-top: auto;
+		padding-top: 4px;
+		font-size: var(--card-price-size);
+		font-weight: 700;
+		color: var(--color-text);
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.trip-card__body {
+			padding: 9px 0 0;
+		}
+		h3 {
+			padding-bottom: var(--clamp-pad);
+		}
+		.trip-card__top {
+			gap: 7px;
+		}
+		.trip-card__price {
+			padding-top: 4px;
+		}
+	}
+</style>
+
+<script>
+	// Every card's photo carousel: the site's looping carousel (lib/carousel.ts).
+	import { loopCarousel } from '../../lib/carousel';
+
+	for (const media of document.querySelectorAll<HTMLElement>('[data-card-carousel]')) {
+		const carousel = loopCarousel({
+			track: media.querySelector<HTMLElement>('.trip-card__track')!,
+			prev: media.querySelector<HTMLElement>('.trip-card__nav--prev'),
+			next: media.querySelector<HTMLElement>('.trip-card__nav--next'),
+			dots: [...media.querySelectorAll<HTMLElement>('.trip-card__dot')],
+		});
+
+		// The second photo is fetched as soon as the card is pointed at or focused.
+		media.addEventListener('pointerenter', () => carousel.warm(2), { once: true });
+		media.closest('.trip-card')?.addEventListener('focusin', () => carousel.warm(2), { once: true });
+
+		for (const el of media.querySelectorAll<HTMLElement>('.trip-card__nav, .trip-card__dots')) el.hidden = false;
+	}
+</script>

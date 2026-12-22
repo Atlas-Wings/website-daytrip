@@ -1,0 +1,52 @@
+---
+// Plus Jakarta Sans, self-hosted (font-display: swap). Only the main weight is preloaded.
+import '@fontsource/plus-jakarta-sans/400.css';
+import '@fontsource/plus-jakarta-sans/500.css';
+import '@fontsource/plus-jakarta-sans/600.css';
+import '@fontsource/plus-jakarta-sans/700.css';
+import '@fontsource/plus-jakarta-sans/800.css';
+import fontMain from '@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-400-normal.woff2?url';
+import '../styles/tokens.css';
+import '../styles/global.css';
+import IconSprite from '../components/ui/IconSprite.astro';
+import SiteHeader from '../components/layout/SiteHeader.astro';
+import SiteFooter from '../components/layout/SiteFooter.astro';
+
+interface Props {
+	title: string;
+	description: string;
+	lang?: 'en' | 'fr';
+	/** Path of the canonical URL, e.g. "/en". */
+	canonicalPath?: string;
+}
+
+const { title, description, lang = 'en', canonicalPath = Astro.url.pathname } = Astro.props;
+const canonical = new URL(canonicalPath, Astro.site).href;
+---
+
+<!doctype html>
+<html lang={lang}>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<!-- TODO(launch): remove this noindex meta before launch. -->
+		<meta name="robots" content="noindex, nofollow" />
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		<link rel="canonical" href={canonical} />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="icon" href="/favicon.ico" />
+		<meta name="theme-color" content="#0B3D32" />
+		<link rel="preload" href={fontMain} as="font" type="font/woff2" crossorigin />
+		<slot name="head" />
+	</head>
+	<body>
+		<IconSprite />
+		<a class="skip-link" href="#main">Skip to content</a>
+		<slot name="header"><SiteHeader /></slot>
+		<main id="main">
+			<slot />
+		</main>
+		<slot name="footer"><SiteFooter lang={lang} /></slot>
+	</body>
+</html>

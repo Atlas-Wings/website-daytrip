@@ -1,0 +1,52 @@
+---
+import type { NavLink, TripDetail } from '../../data/types';
+import { CURRENCY } from '../../lib/format';
+
+// Structured data for a trip page: the product with its lowest offer, the breadcrumb trail and the
+// FAQ. The aggregate rating is only output for real data, and individual reviews never are while
+// they are samples.
+interface Props {
+	trip: TripDetail;
+	crumbs: NavLink[];
+}
+
+const { trip, crumbs } = Astro.props;
+const site = Astro.site ?? new URL('https://daytrip.ma');
+const abs = (path: string) => new URL(path, site).href;
+const url = abs(Astro.url.pathname);
+
+const product: Record<string, unknown> = {
+	'@context': 'https://schema.org',
+	'@type': 'Product',
+	name: trip.title,
+	description: trip.seo.description,
+	image: trip.photos.map((p) => p.src),
+	url,
+	offers: {
+		'@type': 'Offer',
+		price: trip.priceFrom.toFixed(2),
+		priceCurrency: CURRENCY,
+		availability: 'https://schema.org/InStock',
+		url,
+	},
+};
+if (!trip.sample) {
+	product.aggregateRating = { '@type': 'AggregateRating', ratingValue: trip.rating, reviewCount: trip.reviewCount, bestRating: 5 };
+}
+
+const breadcrumbs = {
+	'@context': 'https://schema.org',
+	'@type': 'BreadcrumbList',
+	itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.label, item: abs(c.href) })),
+};
+
+const faq = {
+	'@context': 'https://schema.org',
+	'@type': 'FAQPage',
+	mainEntity: trip.faq.map((f) => ({ '@type': 'Question', name: f.question, acceptedAnswer: { '@type': 'Answer', text: f.answer } })),
+};
+
+const blocks = [product, breadcrumbs, faq];
+---
+
+{blocks.map((block) => <script type="application/ld+json" set:html={JSON.stringify(block)} />)}

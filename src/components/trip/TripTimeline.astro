@@ -1,0 +1,151 @@
+---
+import TripSection from './TripSection.astro';
+import type { TripDetail } from '../../data/types';
+import { tripPageCopy } from '../../data/sample/trip-details';
+
+// "What to expect": the day as numbered brand-green circles on one thin vertical line. The line
+// runs from the centre of the first circle to the centre of the last (each step draws the piece
+// down to the next circle). The stop title sits level with its circle; time and note below it.
+interface Props {
+	trip: TripDetail;
+}
+
+const { trip } = Astro.props;
+const h = tripPageCopy.headings;
+---
+
+<TripSection id="itinerary" title={h.itinerary}>
+	<ol class="timeline">
+		{
+			trip.itinerary.map((step, i) => (
+				<li class="timeline__step">
+					<span class="timeline__dot" aria-hidden="true">
+						{i + 1}
+					</span>
+					<div class="timeline__body">
+						<h3>{step.title}</h3>
+						<p class="timeline__meta">
+							<time>{step.time}</time>
+							{step.optional && <span class="timeline__tag">{h.optional}</span>}
+						</p>
+						<p class="timeline__text">{step.text}</p>
+					</div>
+				</li>
+			))
+		}
+	</ol>
+</TripSection>
+
+<style>
+	.timeline {
+		--dot: 24px;
+		--step-gap: 24px;
+		--line: 2px;
+		display: grid;
+		gap: var(--step-gap);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.timeline__step {
+		position: relative;
+		display: grid;
+		grid-template-columns: var(--dot) minmax(0, 1fr);
+		column-gap: 14px;
+	}
+
+	/* The piece of line from this circle's centre to the next one's. */
+	.timeline__step:not(:last-child)::before {
+		content: '';
+		position: absolute;
+		top: calc(var(--dot) / 2);
+		left: calc((var(--dot) - var(--line)) / 2);
+		width: var(--line);
+		height: calc(100% + var(--step-gap));
+		background: var(--color-brand-primary);
+		opacity: 0.35;
+	}
+
+	.timeline__dot {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: var(--dot);
+		height: var(--dot);
+		border-radius: 50%;
+		background: var(--color-brand-primary);
+		color: #fff;
+		font-size: 12px;
+		font-weight: 700;
+		line-height: 1;
+	}
+
+	/* Title on one line height with the circle, so their centres match. */
+	h3 {
+		font-size: 16px;
+		font-weight: 700;
+		line-height: var(--dot);
+	}
+
+	.timeline__meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px 8px;
+		color: var(--color-text-muted);
+		font-size: 13px;
+	}
+
+	.timeline__tag {
+		padding: 0 8px;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-pill);
+		font-size: 12px;
+		font-weight: 600;
+		line-height: 18px;
+	}
+
+	.timeline__text {
+		margin-top: 4px;
+		color: var(--color-text-muted);
+		font-size: 14px;
+		line-height: 1.55;
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.timeline {
+			--dot: 22px;
+			--step-gap: 22px;
+		}
+		.timeline__step {
+			column-gap: 13px;
+		}
+		.timeline__dot {
+			font-size: 11px;
+			font-weight: 700;
+			line-height: 1;
+		}
+		h3 {
+			font-size: 14px;
+			font-weight: 700;
+			line-height: var(--dot);
+		}
+		.timeline__meta {
+			gap: 4px 7px;
+			font-size: 12px;
+		}
+		.timeline__tag {
+			padding: 0 7px;
+			font-size: 11px;
+			font-weight: 600;
+			line-height: 16px;
+		}
+		.timeline__text {
+			font-size: 13px;
+			line-height: 1.55;
+		}
+	}
+</style>

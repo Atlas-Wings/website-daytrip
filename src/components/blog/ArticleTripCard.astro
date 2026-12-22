@@ -1,0 +1,318 @@
+---
+import { Picture } from 'astro:assets';
+import type { Trip } from '../../data/types';
+import Icon from '../ui/Icon.astro';
+import Stars from '../ui/Stars.astro';
+import tick from '../../assets/illustrations/tick-1.svg?url';
+import { formatPrice } from '../../lib/format';
+import { articlePageCopy as copy } from '../../data/sample/articles';
+
+// A trip recommended inside an article, laid out sideways: photo on the left, the facts in the middle,
+// the price on the right (under the facts on phones). One link through the title covers the card.
+interface Props {
+	trip: Trip;
+	excerpt: string;
+}
+
+const { trip, excerpt } = Astro.props;
+const photo = trip.images[0];
+const reviews = trip.reviewCount.toLocaleString('en-GB');
+const rating = trip.rating.toFixed(1);
+const duration = trip.meta.find((m) => m.icon === 'clock')?.label;
+---
+
+<article class="atc">
+	<div class="atc__media">
+		<Picture
+			class="atc__img"
+			src={photo.src}
+			width={photo.width}
+			height={photo.height}
+			alt={photo.alt}
+			widths={[240, 400]}
+			sizes="(min-width: 600px) 200px, 112px"
+			formats={['avif']}
+			fallbackFormat="webp"
+			loading="lazy"
+			decoding="async"
+		/>
+	</div>
+	<div class="atc__body">
+		<p class="atc__rating">
+			<Stars rating={trip.rating} size={14} />
+			<span aria-hidden="true"><strong>{rating}</strong> <span class="atc__count">({reviews})</span></span>
+			<span class="sr-only">{copy.ratedLabel(rating, reviews)}</span>
+		</p>
+		<h3><a href={trip.href}>{trip.title}</a></h3>
+		<p class="atc__excerpt">{excerpt}</p>
+		<ul class="atc__facts">
+			{
+				duration && (
+					<li>
+						<Icon name="clock" size={16} />
+						{duration}
+					</li>
+				)
+			}
+			{
+				trip.freeCancellation && (
+					<li class="atc__cancel">
+						<img src={tick} alt="" width="16" height="16" decoding="async" />
+						{copy.freeCancellation}
+					</li>
+				)
+			}
+		</ul>
+	</div>
+	<p class="atc__price">
+		<span class="atc__from">{copy.from}</span>
+		<strong>{formatPrice(trip.priceFrom)}</strong>
+		<span class="atc__unit">{trip.priceUnit === 'person' ? copy.perPerson : copy.perVehicle}</span>
+	</p>
+</article>
+
+<style>
+	/* Phones: photo left, facts right, price under the facts. */
+	.atc {
+		position: relative;
+		display: grid;
+		grid-template-columns: 112px minmax(0, 1fr);
+		grid-template-areas:
+			'media body'
+			'media price';
+		align-items: start;
+		gap: 4px 14px;
+		padding: 12px;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-card);
+		background: var(--color-bg);
+		transition: box-shadow 0.2s;
+	}
+
+	.atc:hover {
+		box-shadow: var(--shadow-card);
+	}
+
+	.atc__media {
+		grid-area: media;
+		aspect-ratio: 1;
+		border-radius: calc(var(--radius-card) - 2px);
+		overflow: hidden;
+		background: var(--color-surface);
+	}
+
+	.atc :global(.atc__img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform 0.4s;
+	}
+
+	.atc:hover :global(.atc__img) {
+		transform: scale(1.04);
+	}
+
+	.atc__body {
+		grid-area: body;
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		min-width: 0;
+	}
+
+	.atc__rating {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		font-size: var(--card-meta-size);
+	}
+
+	.atc__count {
+		color: var(--color-text-muted);
+	}
+
+	h3 {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
+		padding-bottom: var(--clamp-pad);
+		margin-bottom: calc(-1 * var(--clamp-pad));
+		font: 700 var(--card-title-size) / var(--card-title-leading) var(--font-sans);
+	}
+
+	/* The whole card is one link, through the title. */
+	h3 a::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+	}
+
+	.atc:hover h3 a {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	h3 a:focus-visible {
+		outline: none;
+	}
+
+	.atc:has(h3 a:focus-visible) {
+		outline: 3px solid var(--color-action);
+		outline-offset: 3px;
+	}
+
+	/* Hidden on phones, where the card is narrow; 2 lines from 600px. */
+	.atc__excerpt {
+		display: none;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
+		padding-bottom: var(--clamp-pad);
+		margin-bottom: calc(-1 * var(--clamp-pad));
+		font-size: 14px;
+		line-height: 20px;
+		color: var(--color-text-muted);
+	}
+
+	.atc__facts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 2px 14px;
+		margin: 2px 0 0;
+		padding: 0;
+		list-style: none;
+		font-size: var(--card-meta-size);
+	}
+
+	.atc__facts li {
+		display: flex;
+		align-items: center;
+		gap: 5px;
+	}
+
+	.atc__facts :global(.icon) {
+		color: var(--color-icon-muted);
+	}
+
+	.atc__cancel {
+		color: var(--color-action);
+		font-weight: 500;
+	}
+
+	.atc__price {
+		grid-area: price;
+		display: flex;
+		align-items: baseline;
+		flex-wrap: wrap;
+		gap: 0 4px;
+		font-size: var(--card-meta-size);
+		color: var(--color-text-muted);
+	}
+
+	.atc__price strong {
+		font-size: 17px;
+		color: var(--color-text);
+	}
+
+	@media (min-width: 600px) {
+		.atc {
+			grid-template-columns: 200px minmax(0, 1fr) auto;
+			grid-template-areas: 'media body price';
+			gap: 20px;
+			padding: 14px;
+		}
+
+		.atc__body {
+			gap: 6px;
+			padding-top: 2px;
+		}
+
+		.atc__excerpt {
+			display: -webkit-box;
+		}
+
+		/* Price block on the right, stacked and right-aligned. */
+		.atc__price {
+			flex-direction: column;
+			align-items: flex-end;
+			align-self: start;
+			padding-top: 2px;
+			text-align: right;
+			white-space: nowrap;
+		}
+
+		.atc__price strong {
+			font-size: 20px;
+			line-height: 1.2;
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.atc {
+			grid-template-columns: 100px minmax(0, 1fr);
+			grid-template-areas: 'media body'
+			'media price';
+			gap: 4px 13px;
+			padding: 11px;
+		}
+		.atc__media {
+			grid-area: media;
+		}
+		.atc__body {
+			grid-area: body;
+			gap: 4px;
+		}
+		.atc__rating {
+			gap: 5px;
+		}
+		h3 {
+			padding-bottom: var(--clamp-pad);
+		}
+		.atc__excerpt {
+			padding-bottom: var(--clamp-pad);
+			font-size: 13px;
+			line-height: 18px;
+		}
+		.atc__facts {
+			gap: 2px 13px;
+			padding: 0;
+			font-size: var(--card-meta-size);
+		}
+		.atc__facts li {
+			gap: 5px;
+		}
+		.atc__cancel {
+			font-weight: 500;
+		}
+		.atc__price {
+			grid-area: price;
+			gap: 0 4px;
+			font-size: var(--card-meta-size);
+		}
+		.atc__price strong {
+			font-size: 15px;
+		}
+		.atc {
+			grid-template-columns: 180px minmax(0, 1fr) auto;
+			grid-template-areas: 'media body price';
+			gap: 18px;
+			padding: 13px;
+		}
+		.atc__body {
+			gap: 5px;
+			padding-top: 2px;
+		}
+		.atc__price {
+			padding-top: 2px;
+		}
+		.atc__price strong {
+			font-size: 18px;
+			line-height: 1.2;
+		}
+	}
+</style>

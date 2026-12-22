@@ -1,0 +1,8 @@
+---
+import HubPage from '../../../components/hub/HubPage.astro';
+import { hubs } from '../../../data/sample/hubs';
+
+const hub = hubs.find((h) => h.category === 'day-trips')!;
+---
+
+<HubPage hub={hub} />

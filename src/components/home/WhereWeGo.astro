@@ -1,0 +1,507 @@
+---
+import { getImage, Picture } from 'astro:assets';
+import DomeGallery from '../react/DomeGallery.jsx';
+import Button from '../ui/Button.astro';
+import FilterTab from '../ui/FilterTab.astro';
+import Icon from '../ui/Icon.astro';
+import SectionHeading from '../ui/SectionHeading.astro';
+import { destinations, whereWeGo } from '../../data/sample/destinations';
+import { formatPrice } from '../../lib/format';
+import { illustration } from '../../lib/illustration';
+
+// "Where we go from Marrakech": destination tabs and the active trip on the left (~40%), React Bits'
+// Dome Gallery on the right (~60%), running off the right edge of the screen and fading into the
+// page. Every tab panel is in the HTML with a real link to its trip; the hidden ones carry the
+// hidden attribute.
+// The dome is a React island hydrated with client:visible (desktop only: its wrapper is display:none
+// below 900px, so it never becomes visible there and React never loads). Its tiles render only after
+// hydration, so the photos are also listed as plain HTML <picture>s with alt text: on phones that list
+// is the visible swipe row (dragging a dome fights page scrolling on touch), on desktop it is hidden.
+// The hand-drawn flight path (where-we-go-flight.svg) is decorative and shows once the file lands.
+const flight = illustration('where-we-go-flight', 300, [3, 1]);
+const id = (i: number) => `wwg-${i}`;
+
+// All photos, interleaved (first photo of every place, then the second...) so neighbours differ.
+const photos = [0, 1, 2].flatMap((k) => destinations.map((place) => place.photos[k]).filter(Boolean));
+
+// Small tiles (400px) for the dome, 800px for its enlarged view; webp, through the Astro image pipeline.
+const domeImages = await Promise.all(
+	photos.map(async (p) => {
+		const small = await getImage({ src: p.src, width: 400, height: Math.round((400 * p.height) / p.width), format: 'webp' });
+		const large = await getImage({ src: p.src, width: 800, height: Math.round((800 * p.height) / p.width), format: 'webp' });
+		return { src: small.src, large: large.src, alt: p.alt };
+	}),
+);
+---
+
+<section class="section below-fold wwg" aria-labelledby="where-we-go" data-wwg>
+	<div class="wwg__inner">
+		<div class="wwg__content">
+			{flight.src && <img class="wwg__flight" src={flight.src} alt="" width={flight.width} height={flight.height} loading="lazy" decoding="async" aria-hidden="true" />}
+			<SectionHeading id="where-we-go" title={whereWeGo.title} text={whereWeGo.text} align="start" />
+
+			<!-- The tab row scrolls sideways when it doesn't fit (no scrollbar). The side with more
+			     tabs fades out; with a mouse, a round chevron there scrolls the row. -->
+			<div class="tabs" data-tabs>
+				<div class="tabs__row" role="tablist" aria-label={whereWeGo.title} data-tablist>
+					{
+						destinations.map((place, i) => (
+							<FilterTab role="tab" id={`${id(i)}-tab`} aria-controls={`${id(i)}-panel`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} active={i === 0} data-tab={i}>
+								{place.name}
+							</FilterTab>
+						))
+					}
+				</div>
+				<button class="tabs__arrow tabs__arrow--start" type="button" tabindex="-1" aria-hidden="true" data-scroll="-1">
+					<svg viewBox="0 0 16 16" width="16" height="16" focusable="false"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg>
+				</button>
+				<button class="tabs__arrow tabs__arrow--end" type="button" tabindex="-1" aria-hidden="true" data-scroll="1">
+					<svg viewBox="0 0 16 16" width="16" height="16" focusable="false"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
+				</button>
+			</div>
+
+			{
+				destinations.map((place, i) => (
+					<div class="wwg__panel" role="tabpanel" id={`${id(i)}-panel`} aria-labelledby={`${id(i)}-tab`} tabindex="0" hidden={i !== 0} data-panel={i}>
+						<h3>{place.title}</h3>
+						<p class="wwg__line">{place.line}</p>
+						<div class="wwg__facts">
+							<p class="wwg__duration">
+								<Icon name="clock" size={18} />
+								{place.duration}
+							</p>
+							<p class="wwg__price">
+								{whereWeGo.from} <b>{formatPrice(place.priceFrom)}</b> {whereWeGo.per}
+							</p>
+						</div>
+						<Button href={place.href}>Discover {place.name}</Button>
+					</div>
+				))
+			}
+		</div>
+
+		<!-- Desktop: the dome (decorative to screen readers; the list below carries the photos). -->
+		<div class="wwg__dome">
+			<DomeGallery
+				client:visible
+				images={domeImages}
+				overlayBlurColor="#ffffff"
+				grayscale={false}
+				segments={34}
+				fit={0.9}
+				minRadius={760}
+				maxVerticalRotationDeg={6}
+				imageBorderRadius="12px"
+				openedImageBorderRadius="16px"
+				openedImageWidth="var(--wwg-dome-open-w)"
+				openedImageHeight="var(--wwg-dome-open-h)"
+			/>
+		</div>
+
+		<!-- The same photos as plain HTML: a swipe row on phones, hidden on desktop (crawlable either way). -->
+		<ul class="wwg__row" aria-label="Photos from our trips">
+			{
+				photos.map((p) => (
+					<li class="wwg__shot">
+						<Picture src={p.src} width={p.width} height={p.height} alt={p.alt} widths={[400]} sizes="220px" formats={['avif', 'webp']} loading="lazy" decoding="async" />
+					</li>
+				))
+			}
+		</ul>
+	</div>
+</section>
+
+<style>
+	.wwg {
+		--wwg-dome-h: 560px;
+		--wwg-row-w: 220px;
+		overflow-x: clip;
+	}
+
+	.wwg__inner {
+		display: grid;
+		gap: 28px;
+	}
+
+	/* ---------- Phones and tablets: content, then a swipe row of photos ---------- */
+	.wwg__content {
+		min-width: 0;
+		padding-inline: var(--space-gutter);
+	}
+
+	.wwg__dome {
+		display: none;
+	}
+
+	.wwg__row {
+		display: flex;
+		gap: 12px;
+		overflow-x: auto;
+		margin: 0;
+		padding: 0 var(--space-gutter) 4px;
+		list-style: none;
+		scroll-snap-type: x mandatory;
+		scroll-padding-inline: var(--space-gutter);
+		overscroll-behavior-x: contain;
+		scrollbar-width: none;
+	}
+
+	.wwg__row::-webkit-scrollbar {
+		display: none;
+	}
+
+	.wwg__shot {
+		flex: 0 0 var(--wwg-row-w);
+		aspect-ratio: 4 / 5;
+		overflow: hidden;
+		border-radius: var(--radius-card);
+		background: var(--color-surface);
+		scroll-snap-align: start;
+	}
+
+	.wwg__shot :global(picture),
+	.wwg__shot :global(img) {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	/* ---------- Text, tabs and panels ---------- */
+	.wwg__flight {
+		display: none;
+	}
+
+	.tabs {
+		position: relative;
+		margin-bottom: 16px;
+	}
+
+	/* One line; scrolls sideways when it doesn't fit, with no scrollbar. */
+	.tabs__row {
+		display: flex;
+		gap: 24px;
+		overflow-x: auto;
+		padding: 3px 3px 10px;
+		margin: -3px;
+		scrollbar-width: none;
+	}
+
+	.tabs__row::-webkit-scrollbar {
+		display: none;
+	}
+
+	/* The side with more tabs fades out (data-more is set by the script). */
+	.tabs[data-more='end'] .tabs__row {
+		mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
+	}
+
+	.tabs[data-more='start'] .tabs__row {
+		mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent);
+	}
+
+	.tabs[data-more='both'] .tabs__row {
+		mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent);
+	}
+
+	/* Round chevrons: mouse only (touch users swipe), and only on a side with more tabs. */
+	.tabs__arrow {
+		position: absolute;
+		top: calc(50% - 3px);
+		display: none;
+		place-items: center;
+		width: var(--wwg-tab-arrow);
+		height: var(--wwg-tab-arrow);
+		padding: 0;
+		border: 1px solid var(--color-border);
+		border-radius: 50%;
+		background: #fff;
+		color: var(--color-text);
+		box-shadow: 0 2px 8px rgb(20 27 25 / 0.12);
+		transform: translateY(-50%);
+		cursor: pointer;
+	}
+
+	.tabs__arrow svg {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.8;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.tabs__arrow:hover {
+		border-color: var(--color-text);
+	}
+
+	.tabs__arrow--start {
+		left: 0;
+	}
+
+	.tabs__arrow--end {
+		right: 0;
+	}
+
+	@media (hover: hover) and (pointer: fine) {
+		.tabs:is([data-more='start'], [data-more='both']) .tabs__arrow--start,
+		.tabs:is([data-more='end'], [data-more='both']) .tabs__arrow--end {
+			display: grid;
+		}
+	}
+
+	.wwg__panel h3 {
+		font: 700 20px/1.25 var(--font-sans);
+	}
+
+	.wwg__line {
+		margin-top: 8px;
+		color: var(--color-text-muted);
+		line-height: 1.55;
+	}
+
+	.wwg__facts {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 6px 20px;
+		margin: 14px 0 20px;
+	}
+
+	.wwg__duration {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		align-self: center;
+		font-size: 15px;
+	}
+
+	.wwg__duration :global(.icon) {
+		color: var(--color-brand-primary);
+	}
+
+	.wwg__price {
+		color: var(--color-text-muted);
+		font-size: 14px;
+	}
+
+	.wwg__price b {
+		color: var(--color-text);
+		font-size: 20px;
+		font-weight: 800;
+	}
+
+	@media (min-width: 600px) {
+		.wwg {
+			--wwg-row-w: 260px;
+		}
+
+		/* The flight path: small, above the heading, flying towards the photos. */
+		.wwg__flight {
+			display: block;
+			width: calc(var(--wwg-flight) * 0.6);
+			height: auto;
+			margin: 0 0 8px auto;
+		}
+	}
+
+	@media (min-width: 900px) {
+		/* Content in a ~40% column aligned with the page; the dome takes the rest, out to the screen edge.
+		   Side columns: at least the page gutter, growing once the content reaches --wwg-max. */
+		.wwg__inner {
+			grid-template-columns:
+				[full-start] minmax(var(--space-gutter-lg), 1fr)
+				[content-start] minmax(0, calc(var(--wwg-max) * 0.4))
+				[dome-start] minmax(0, calc(var(--wwg-max) * 0.6))
+				minmax(var(--space-gutter-lg), 1fr) [full-end];
+			align-items: center;
+			gap: 0;
+		}
+
+		.wwg__content {
+			grid-column: content-start / dome-start;
+			padding-inline: 0 32px;
+		}
+
+		.wwg__dome {
+			grid-column: dome-start / full-end;
+			display: block;
+			position: relative;
+			height: var(--wwg-dome-h);
+			/* Soft left edge into the white page; top and bottom fade inside the component. */
+			mask-image: linear-gradient(to right, transparent, #000 14%);
+		}
+
+		/* The island wrapper and the dome root fill the box. */
+		.wwg__dome :global(astro-island) {
+			display: block;
+			height: 100%;
+		}
+
+		.wwg__row {
+			display: none;
+		}
+
+		.wwg__flight {
+			width: var(--wwg-flight);
+			margin: 0 -48px 16px auto; /* reaches over the gap, towards the photos */
+		}
+
+		.wwg__panel h3 {
+			font-size: 22px;
+		}
+	}
+
+	@media (min-width: 1080px) {
+		.wwg {
+			--wwg-dome-h: 600px;
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.wwg {
+			--wwg-dome-h: 504px;
+			--wwg-row-w: 198px;
+		}
+		.wwg__inner {
+			gap: 26px;
+		}
+		.wwg__row {
+			gap: 11px;
+		}
+		.tabs {
+			margin-bottom: 14px;
+		}
+		.tabs__row {
+			gap: 22px;
+			padding: 3px 3px 9px;
+			margin: -3px;
+		}
+		.tabs[data-more='end'] .tabs__row {
+			mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent);
+		}
+		.tabs[data-more='start'] .tabs__row {
+			mask-image: linear-gradient(to left, #000 calc(100% - 44px), transparent);
+		}
+		.tabs[data-more='both'] .tabs__row {
+			mask-image: linear-gradient(to right, transparent, #000 44px, #000 calc(100% - 44px), transparent);
+		}
+		.tabs__arrow {
+			padding: 0;
+		}
+		.wwg__panel h3 {
+			font: 700 18px/1.25 var(--font-sans);
+		}
+		.wwg__line {
+			margin-top: 7px;
+			line-height: 1.55;
+		}
+		.wwg__facts {
+			gap: 5px 18px;
+			margin: 13px 0 18px;
+		}
+		.wwg__duration {
+			gap: 5px;
+			font-size: 14px;
+		}
+		.wwg__price {
+			font-size: 13px;
+		}
+		.wwg__price b {
+			font-size: 18px;
+			font-weight: 800;
+		}
+		.wwg {
+			--wwg-row-w: 234px;
+		}
+		.wwg__flight {
+			margin: 0 0 7px auto;
+		}
+		.wwg__inner {
+			gap: 0;
+		}
+		.wwg__content {
+			padding-inline: 0 28px;
+		}
+		.wwg__dome {
+			mask-image: linear-gradient(to right, transparent, #000 14%);
+		}
+		.wwg__flight {
+			margin: 0 -44px 14px auto;
+		}
+		.wwg__panel h3 {
+			font-size: 20px;
+		}
+	}
+	@media (min-width: 1080px) {
+		.wwg {
+			--wwg-dome-h: 540px;
+		}
+	}
+</style>
+
+<script>
+	const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+	for (const section of document.querySelectorAll<HTMLElement>('[data-wwg]')) {
+		const tabs = [...section.querySelectorAll<HTMLButtonElement>('[data-tab]')];
+		const panels = [...section.querySelectorAll<HTMLElement>('[data-panel]')];
+		const wrap = section.querySelector<HTMLElement>('[data-tabs]')!;
+		const tablist = section.querySelector<HTMLElement>('[data-tablist]')!;
+		const scrollBehavior = (): ScrollBehavior => (reduceMotion.matches ? 'auto' : 'smooth');
+		let current = 0;
+
+		// Keep the chosen tab in view inside the row (without scrolling the page).
+		const reveal = (tab: HTMLElement) => {
+			const pad = 48; // clear of the fade
+			const left = tab.offsetLeft - tablist.offsetLeft;
+			const right = left + tab.offsetWidth;
+			if (left - pad < tablist.scrollLeft) tablist.scrollTo({ left: Math.max(0, left - pad), behavior: scrollBehavior() });
+			else if (right + pad > tablist.scrollLeft + tablist.clientWidth) tablist.scrollTo({ left: right + pad - tablist.clientWidth, behavior: scrollBehavior() });
+		};
+
+		const select = (next: number, focus = false) => {
+			if (next === current) return focus && tabs[next].focus();
+			tabs.forEach((tab, k) => {
+				const on = k === next;
+				tab.setAttribute('aria-selected', String(on));
+				tab.tabIndex = on ? 0 : -1;
+				tab.classList.toggle('filter-tab--active', on);
+				panels[k].hidden = !on;
+			});
+			if (focus) tabs[next].focus({ preventScroll: true });
+			reveal(tabs[next]);
+			current = next;
+		};
+
+		tabs.forEach((tab, i) => tab.addEventListener('click', () => select(i)));
+
+		// Which side has more tabs: drives the fade and the chevrons.
+		const edges = () => {
+			const start = tablist.scrollLeft > 2;
+			const end = tablist.scrollLeft + tablist.clientWidth < tablist.scrollWidth - 2;
+			if (start && end) wrap.dataset.more = 'both';
+			else if (start) wrap.dataset.more = 'start';
+			else if (end) wrap.dataset.more = 'end';
+			else delete wrap.dataset.more;
+		};
+		tablist.addEventListener('scroll', edges, { passive: true });
+		new ResizeObserver(edges).observe(tablist);
+
+		for (const arrow of wrap.querySelectorAll<HTMLButtonElement>('[data-scroll]')) {
+			arrow.addEventListener('click', () => {
+				tablist.scrollBy({ left: Number(arrow.dataset.scroll) * tablist.clientWidth * 0.7, behavior: scrollBehavior() });
+			});
+		}
+
+		// Arrow keys move between tabs (and show them); Home and End jump to the ends.
+		tablist.addEventListener('keydown', (event) => {
+			const last = tabs.length - 1;
+			const to = { ArrowRight: current + 1, ArrowLeft: current - 1, Home: 0, End: last }[event.key];
+			if (to === undefined) return;
+			event.preventDefault();
+			select(to > last ? 0 : to < 0 ? last : to, true);
+		});
+	}
+</script>

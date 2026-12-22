@@ -1,0 +1,208 @@
+---
+import SectionHeading from '../ui/SectionHeading.astro';
+import SpotArt from '../ui/SpotArt.astro';
+import { whyUs } from '../../data/sample/home';
+
+// Two portrait drawings from Art Direction, a matched pair standing on one baseline like a street:
+// the Koutoubia on the left, a spice stall on the right. Width and height come from each file's
+// viewBox; until a file lands its slot keeps a 3:4 portrait size, so nothing shifts when it does.
+const urls = import.meta.glob<string>('/src/assets/illustrations/why-us-*.svg', { eager: true, query: '?url', import: 'default' });
+const raws = import.meta.glob<string>('/src/assets/illustrations/why-us-*.svg', { eager: true, query: '?raw', import: 'default' });
+const ART_WIDTH = 300; // --why-art
+const drawing = (name: string) => {
+	const key = `/src/assets/illustrations/${name}.svg`;
+	const viewBox = raws[key]?.match(/viewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)\s*"/);
+	const [w, h] = viewBox ? [Number(viewBox[1]), Number(viewBox[2])] : [3, 4];
+	return { src: urls[key], width: ART_WIDTH, height: Math.round((ART_WIDTH * h) / w), ratio: `${w} / ${h}` };
+};
+const left = drawing('why-us-koutoubia');
+const right = drawing('why-us-spice-stall');
+---
+
+<section class="container section why-section below-fold" aria-labelledby="why-us">
+	<div class="why">
+		<div class="why__content">
+			<SectionHeading id="why-us" class="why__head" title="Why travellers book DayTrip" text="We're not a marketplace. We run the trips ourselves, from Marrakech." />
+			<ul class="why__points">
+				{
+					whyUs.points.map((point, i) => (
+						<li class="why__card">
+							{/* Spot drawing why-1..4 (coming) on the trust row's shapes. */}
+							<SpotArt class="why__spot" drawing={`why-${i + 1}`} shape={`trust-shape-${i + 1}`} shapeOffset={point.shapeOffset} />
+							<h3>{point.title}</h3>
+							<p>{point.text}</p>
+						</li>
+					))
+				}
+			</ul>
+		</div>
+		{
+			[
+				{ art: left, side: 'left' },
+				{ art: right, side: 'right' },
+			].map(({ art, side }) => (
+				<div class:list={['why__art', `why__art--${side}`]} style={`aspect-ratio: ${art.ratio}`} aria-hidden="true">
+					{art.src && <img src={art.src} alt="" width={art.width} height={art.height} loading="lazy" decoding="async" />}
+				</div>
+			))
+		}
+	</div>
+</section>
+
+<style>
+	.why-section {
+		padding-top: var(--why-space-top);
+		margin-bottom: var(--why-pull);
+	}
+
+	@media (min-width: 900px) {
+		.why-section {
+			padding-top: var(--why-space-top-lg);
+			margin-bottom: var(--why-pull-lg);
+		}
+	}
+
+	/* Phones and tablets: content first, then the two drawings side by side on one baseline. */
+	.why {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		grid-template-areas:
+			'content content'
+			'left right';
+		align-items: end;
+		column-gap: 4%;
+		row-gap: 32px;
+	}
+
+	.why__content {
+		grid-area: content;
+		align-self: start;
+		width: 100%;
+		max-width: var(--why-content);
+		margin-inline: auto;
+	}
+
+	.why :global(.why__head) {
+		margin: 0 auto 32px;
+	}
+
+	.why__art {
+		width: 100%;
+		max-width: var(--why-art-pair);
+	}
+
+	.why__art--left {
+		grid-area: left;
+		justify-self: end;
+	}
+
+	.why__art--right {
+		grid-area: right;
+		justify-self: start;
+	}
+
+	.why__art img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+		object-position: bottom;
+	}
+
+	/* Reason cards: one per row on phones, 2 × 2 from 600px. Every row the same height, so all
+	   four cards match. No fill: the section sits on the page background. */
+	.why__points {
+		display: grid;
+		grid-auto-rows: 1fr;
+		gap: var(--why-card-gap);
+	}
+
+	.why__card {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		padding: var(--why-card-pad);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-card);
+		text-align: left;
+	}
+
+	.why__card :global(.why__spot) {
+		--spot-size: var(--trust-art-lg);
+		margin-bottom: var(--why-spot-gap);
+	}
+
+	h3 {
+		font: 700 18px/1.3 var(--font-sans);
+		margin-bottom: 4px;
+	}
+
+	.why__points p {
+		font-size: 14px;
+		color: var(--color-text-muted);
+	}
+
+	/* Phones: the two big drawings are left out; the cards stay. */
+	@media (max-width: 599px) {
+		.why {
+			row-gap: 0;
+		}
+
+		.why__art {
+			display: none;
+		}
+	}
+
+	@media (min-width: 600px) {
+		.why__points {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	/* Wide: drawing | content | drawing. The fr weights are --why-art : --why-content : --why-art
+	   (300 : 600 : 300), so all three shrink in proportion, and the content never drops under
+	   --why-content-min. Drawings stand on one baseline. */
+	@media (min-width: 1000px) {
+		.why {
+			grid-template-columns: minmax(0, 300fr) minmax(var(--why-content-min), 600fr) minmax(0, 300fr);
+			grid-template-areas: 'left content right';
+			column-gap: var(--why-gap);
+		}
+
+		.why__content {
+			align-self: center;
+		}
+
+		.why__art {
+			max-width: var(--why-art);
+			justify-self: center;
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.why {
+			row-gap: 28px;
+		}
+		.why :global(.why__head) {
+			margin: 0 auto 28px;
+		}
+		.why__points {
+			gap: var(--why-card-gap);
+		}
+		.why__card :global(.why__spot) {
+			margin-bottom: var(--why-spot-gap);
+		}
+		h3 {
+			font: 700 16px/1.3 var(--font-sans);
+			margin-bottom: 4px;
+		}
+		.why__points p {
+			font-size: 13px;
+		}
+		.why {
+			column-gap: var(--why-gap);
+		}
+	}
+</style>
