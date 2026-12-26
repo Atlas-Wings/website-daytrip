@@ -59,6 +59,9 @@ interface ApiCar {
 interface ApiTransfer {
 	slug: string;
 	name: string;
+	shortText: string | null;
+	roundTripOn: boolean;
+	roundTripOnly: boolean;
 	kind: string;
 	type: string;
 	route: { airport: { code: string; name: string } | null; from: string | null; to: string | null; golfCourse: string | null };
@@ -239,7 +242,7 @@ export async function getCatalog(): Promise<SiteCatalog | null> {
 		trips,
 		destinationSlugs: new Set(c.destinations.map((d) => d.slug)),
 		destinations,
-		airportPromo: promo ? { title: promo.name, href: promo.bookingUrl, priceFrom: promo.priceFrom! } : null,
+		airportPromo: promo ? { title: promo.name, href: `/en/transfers/${promo.slug}`, priceFrom: promo.priceFrom! } : null,
 	};
 }
 
@@ -338,6 +341,31 @@ const placeId = (name: string) =>
 		.replace(/[^a-z0-9]+/g, '-')
 		.replace(/^-|-$/g, '');
 
+/** A transfer product as the site's route; null when it has no price or no two ends. `add` names the places. */
+function toRoute(r: ApiTransfer, add: (name: string | null | undefined) => string | null): CatalogRoute | null {
+	if (r.priceFrom == null) return null;
+	// The route's two ends, in the order a traveller reads them.
+	const ends: [string | null, string | null] =
+		r.kind === 'AIRPORT' ? [add(r.route.airport?.name), add(r.route.from)]
+			: r.kind === 'GOLF' ? [add(r.route.from), add(r.route.golfCourse)]
+				: [add(r.route.from), add(r.route.to ?? r.route.from)];
+	if (!ends[0] || !ends[1]) return null;
+	return {
+		slug: r.slug,
+		name: r.name,
+		from: ends[0],
+		to: ends[1],
+		type: r.kind === 'AIRPORT' ? 'airport' : r.kind === 'GOLF' ? 'golf' : 'city',
+		durationMinutes: r.durationMinutes,
+		distanceKm: r.distanceKm,
+		priceFrom: r.priceFrom,
+		vehicles: r.cars.filter((c) => c.oneWay != null).map((c) => ({ vehicle: c.vehicleId, price: c.oneWay! })),
+		popular: !!r.popular,
+		bookingUrl: r.bookingUrl,
+		sample: false,
+	};
+}
+
 /** The transfer routes, places and cars; null when the API is down. */
 export async function getTransfers(): Promise<CatalogTransfers | null> {
 	const t = await get<ApiTransfers>('/transfers');
@@ -349,31 +377,7 @@ export async function getTransfers(): Promise<CatalogTransfers | null> {
 		if (!places.has(id)) places.set(id, name);
 		return id;
 	};
-	const routes: CatalogRoute[] = [];
-	for (const r of t.routes) {
-		if (r.priceFrom == null) continue;
-		// The route's two ends, in the order a traveller reads them.
-		const ends: [string | null, string | null] =
-			r.kind === 'AIRPORT' ? [add(r.route.airport?.name), add(r.route.from)]
-				: r.kind === 'GOLF' ? [add(r.route.from), add(r.route.golfCourse)]
-					: [add(r.route.from), add(r.route.to ?? r.route.from)];
-		if (!ends[0] || !ends[1]) continue;
-		const type: TransferRoute['type'] = r.kind === 'AIRPORT' ? 'airport' : r.kind === 'GOLF' ? 'golf' : 'city';
-		routes.push({
-			slug: r.slug,
-			name: r.name,
-			from: ends[0],
-			to: ends[1],
-			type,
-			durationMinutes: r.durationMinutes,
-			distanceKm: r.distanceKm,
-			priceFrom: r.priceFrom,
-			vehicles: r.cars.filter((c) => c.oneWay != null).map((c) => ({ vehicle: c.vehicleId, price: c.oneWay! })),
-			popular: !!r.popular,
-			bookingUrl: r.bookingUrl,
-			sample: false,
-		});
-	}
+	const routes = t.routes.map((r) => toRoute(r, add)).filter((r): r is CatalogRoute => !!r);
 	const vehicles: TransferVehicle[] = t.vehicles
 		.filter((v) => v.seats)
 		.map((v) => ({ id: v.id, name: v.name, model: '', seats: v.seats!, luggage: v.luggage ?? 0, text: '', sample: false }));
@@ -399,4 +403,58 @@ export async function tripsForGuide(ids: string[]): Promise<Map<string, CatalogT
 		if (real) out.set(id, real);
 	}
 	return out;
+}
+
+// ---------------------------------------------------------------- one transfer route page
+
+export interface CatalogRoutePage {
+	route: CatalogRoute;
+	/** "Marrakech Menara Airport", "Marrakech": the two ends' names. */
+	fromName: string;
+	toName: string;
+	shortText: string | null;
+	roundTrip: 'on' | 'only' | 'off';
+	/** One line per car: seats, bags, one-way and round-trip price. */
+	cars: { name: string; seats: number | null; luggage: number | null; oneWay: number | null; roundTrip: number | null }[];
+	freeCancellationHours: number | null;
+	flightRequired: boolean;
+	seo: { title: string; description: string };
+}
+
+interface ApiTransferPage {
+	card: ApiTransfer & { cars: ApiCar[] };
+	seo: { title: string; description: string | null };
+	rules: { freeCancellationHours?: number | null; flightRequired?: boolean | null } | null;
+}
+
+/** A transfer route page; 'not_found' (404) for an unknown slug or a day trip; null when the API is down. */
+export async function getRoutePage(slug: string): Promise<CatalogRoutePage | 'not_found' | null> {
+	if (!/^[a-z0-9][a-z0-9-]{0,120}$/.test(slug)) return 'not_found';
+	const page = await get<ApiTransferPage>(`/products/${encodeURIComponent(slug)}`);
+	if (page === 'not_found') return 'not_found';
+	if (!page) return null;
+	if (!page.card || !('kind' in page.card) || !page.card.kind) return 'not_found';
+	const names = new Map<string, string>();
+	const add = (name: string | null | undefined) => {
+		if (!name) return null;
+		const id = placeId(name);
+		names.set(id, name);
+		return id;
+	};
+	const route = toRoute(page.card, add);
+	if (!route) return 'not_found';
+	const fromName = names.get(route.from) ?? route.from;
+	const toName = names.get(route.to) ?? route.to;
+	const label = route.from === route.to ? `Transfers within ${fromName}` : `${fromName} to ${toName} transfer`;
+	return {
+		route,
+		fromName,
+		toName,
+		shortText: page.card.shortText,
+		roundTrip: page.card.roundTripOnly ? 'only' : page.card.roundTripOn ? 'on' : 'off',
+		cars: page.card.cars.map((c) => ({ name: c.name, seats: c.seats, luggage: c.luggage, oneWay: c.oneWay, roundTrip: c.roundTrip })),
+		freeCancellationHours: page.rules?.freeCancellationHours ?? null,
+		flightRequired: !!page.rules?.flightRequired,
+		seo: { title: `${label} | DayTrip`, description: page.seo.description ?? page.card.shortText ?? `${label}: a fixed price per car, your driver waits for you.` },
+	};
 }

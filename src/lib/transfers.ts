@@ -14,9 +14,9 @@ export function routeLabel(route: TransferRoute, name: (id: string) => string, a
 	return route.from === route.to ? `Within ${name(route.from)}` : `${name(route.from)} ${arrow} ${name(route.to)}`;
 }
 
-/** Where a route links: the transfer form for that route (there are no route pages yet). */
-export function routeHref(route: TransferRoute & { bookingUrl?: string }): string {
-	return route.bookingUrl ?? `${transfersHref}/${route.slug}`;
+/** A route's own page (its Book button opens the transfer form). */
+export function routeHref(route: TransferRoute): string {
+	return `${transfersHref}/${route.slug}`;
 }
 
 /** 20 → "20 min", 150 → "2 h 30 min", 240 → "4 h". */

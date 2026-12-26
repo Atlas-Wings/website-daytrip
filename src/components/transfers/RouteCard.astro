@@ -4,7 +4,7 @@ import type { TransferRoute } from '../../data/sample/transfers';
 import { formatPrice } from '../../lib/format';
 import { formatDistance, formatDuration, routeHref } from '../../lib/transfers';
 
-// One route in "Popular routes": the whole card is the link (the transfer form for this route).
+// One route in "Popular routes": the whole card is the link to the route's page.
 interface Props {
 	route: TransferRoute & { bookingUrl?: string };
 	/** Place name by id. */

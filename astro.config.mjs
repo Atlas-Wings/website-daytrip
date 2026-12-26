@@ -54,8 +54,9 @@ export default defineConfig({
 		// Sample photos only. Replace with own photos before launch.
 		remotePatterns: [
 			{ protocol: 'https', hostname: 'images.unsplash.com' },
-			// The catalog's photos (/api/public/catalog/images/{id}) come from the API host.
-			...(apiHost ? [{ protocol: /** @type {'http' | 'https'} */ (apiHost.protocol.replace(':', '')), hostname: apiHost.hostname, ...(apiHost.port ? { port: apiHost.port } : {}) }] : []),
+			// The catalog's photos (/api/public/catalog/images/{id}) come from the API host: the live one, and AW_API's.
+			{ protocol: 'https', hostname: 'api.atlaswings.ma' },
+			...(apiHost && apiHost.hostname !== 'api.atlaswings.ma' ? [{ protocol: /** @type {'http' | 'https'} */ (apiHost.protocol.replace(':', '')), hostname: apiHost.hostname, ...(apiHost.port ? { port: apiHost.port } : {}) }] : []),
 		],
 	},
 });

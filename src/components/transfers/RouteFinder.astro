@@ -4,7 +4,7 @@ import Button from '../ui/Button.astro';
 import { transfersHub, type TransferPlace, type TransferRoute, type TransferVehicle } from '../../data/sample/transfers';
 import { transfersHref } from '../../lib/transfers';
 
-// From / To / Passengers, then "See price" opens the transfer form for that route (its bookingUrl). The To
+// From / To / Passengers, then "See price" opens the route's page (/en/transfers/<slug>). The To
 // list only enables destinations served from the chosen pick-up point, and a line under the form shows the
 // price for the vehicle that fits the group. Without JS the form simply reloads this page.
 interface Props {
@@ -131,7 +131,7 @@ const passengers = Array.from({ length: maxSeats }, (_, i) => i + 1);
 			const route = current();
 			if (!route) return; // browser validation or the no-JS reload
 			event.preventDefault();
-			window.location.href = route.bookingUrl ?? `${data.base}/${route.slug}?passengers=${encodeURIComponent(pax.value)}`;
+			window.location.href = `${data.base}/${route.slug}?passengers=${encodeURIComponent(pax.value)}`;
 		});
 	}
 </script>

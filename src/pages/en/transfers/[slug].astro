@@ -1,0 +1,253 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../../components/trip/Breadcrumbs.astro';
+import TripSection from '../../../components/trip/TripSection.astro';
+import TripFaq from '../../../components/trip/TripFaq.astro';
+import Button from '../../../components/ui/Button.astro';
+import Icon from '../../../components/ui/Icon.astro';
+import TransferSteps from '../../../components/transfers/TransferSteps.astro';
+import PopularLinks from '../../../components/home/PopularLinks.astro';
+import NotFound from '../../../components/errors/NotFound.astro';
+import type { NavLink } from '../../../data/types';
+import { homeHref, hubLinks } from '../../../data/navigation';
+import { transfersHub } from '../../../data/sample/transfers';
+import { getRoutePage } from '../../../lib/catalog';
+import { formatPrice } from '../../../lib/format';
+
+// One transfer route (a transfer product of the back office), rendered on demand and cached by Vercel (ISR,
+// astro.config.mjs). The prices per car are the catalog's; "Book" opens the transfer form for this route.
+export const prerender = false;
+
+const page = await getRoutePage(Astro.params.slug ?? '');
+if (page === 'not_found') Astro.response.status = 404;
+// API down: a short notice and a 503, so Vercel keeps serving its last good copy.
+if (!page) Astro.response.status = 503;
+const r = page && page !== 'not_found' ? page : null;
+const path = r ? `${hubLinks.transfers.href}/${r.route.slug}` : Astro.url.pathname;
+const title = r ? (r.route.from === r.route.to ? `Transfers within ${r.fromName}` : `${r.fromName} to ${r.toName}`) : '';
+const crumbs: NavLink[] = [{ label: 'Home', href: homeHref }, hubLinks.transfers, { label: title, href: path }];
+const facts = r
+	? [
+			{ icon: 'car' as const, label: 'Fixed price per car' },
+			...(r.roundTrip === 'only' ? [{ icon: 'refund' as const, label: 'Round trip' }] : r.roundTrip === 'on' ? [{ icon: 'refund' as const, label: 'One way or round trip' }] : []),
+			...(r.freeCancellationHours != null ? [{ icon: 'check' as const, label: `Free cancellation up to ${r.freeCancellationHours} hours before` }] : []),
+			...(r.route.type === 'airport' ? [{ icon: 'clock' as const, label: 'Your driver follows your flight' }] : []),
+		]
+	: [];
+const site = Astro.site ?? new URL('https://daytrip.ma');
+const jsonLd = r && {
+	'@context': 'https://schema.org',
+	'@type': 'Service',
+	name: `${title} transfer`,
+	serviceType: 'Private transfer',
+	areaServed: 'Marrakech',
+	url: new URL(path, site).href,
+	offers: { '@type': 'Offer', price: r.route.priceFrom.toFixed(2), priceCurrency: 'EUR', url: r.route.bookingUrl },
+};
+---
+
+{
+	page === 'not_found' ? (
+		<NotFound />
+	) : r ? (
+		<BaseLayout title={r.seo.title} description={r.seo.description} lang="en" canonicalPath={path}>
+			<script slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+			<div class="container route-page">
+				<Breadcrumbs items={crumbs} />
+				<header class="route-page__head">
+					<div>
+						<h1>{title} transfer</h1>
+						{r.shortText && <p class="route-page__intro">{r.shortText}</p>}
+						<ul class="route-page__facts">
+							{facts.map((f) => (
+								<li>
+									<Icon name={f.icon} size={18} />
+									{f.label}
+								</li>
+							))}
+						</ul>
+					</div>
+					<div class="route-page__book">
+						<p class="route-page__price">
+							From <b>{formatPrice(r.route.priceFrom)}</b> per car{r.roundTrip === 'only' ? ', there and back' : ''}
+						</p>
+						<Button href={r.route.bookingUrl} size="lg">Book this transfer</Button>
+					</div>
+				</header>
+
+				{r.cars.length > 0 && (
+					<TripSection id="cars" title="Prices per car">
+						<ul class="cars">
+							{r.cars.map((c) => (
+								<li class="car">
+									<h3>{c.name}</h3>
+									<ul class="car__specs">
+										{c.seats != null && (
+											<li>
+												<Icon name="user" size={16} /> Up to {c.seats} passengers
+											</li>
+										)}
+										{c.luggage != null && c.luggage > 0 && (
+											<li>
+												<Icon name="check" size={16} /> {c.luggage} suitcases
+											</li>
+										)}
+									</ul>
+									<p class="car__price">
+										{c.oneWay != null && r.roundTrip !== 'only' && (
+											<span>
+												<b>{formatPrice(c.oneWay)}</b> one way
+											</span>
+										)}
+										{c.roundTrip != null && r.roundTrip !== 'off' && (
+											<span>
+												<b>{formatPrice(c.roundTrip)}</b> round trip
+											</span>
+										)}
+									</p>
+									<a class="car__book" href={r.route.bookingUrl}>
+										Book
+									</a>
+								</li>
+							))}
+						</ul>
+					</TripSection>
+				)}
+
+				<TripSection id="how-it-works" title={transfersHub.steps.heading}>
+					<TransferSteps />
+				</TripSection>
+
+				<div class="route-page__narrow">
+					<TripFaq items={transfersHub.faq} title="Frequently asked questions" />
+				</div>
+			</div>
+			<PopularLinks />
+		</BaseLayout>
+	) : (
+		<BaseLayout title="Transfer prices are being updated | DayTrip" description="Please try again in a moment." lang="en" canonicalPath={path}>
+			<div class="container section">
+				<h1>Transfer prices are being updated</h1>
+				<p>Please try again in a moment, or write to us and we will quote your trip.</p>
+			</div>
+		</BaseLayout>
+	)
+}
+
+<style>
+	.route-page__head {
+		display: grid;
+		gap: 20px;
+		padding-bottom: var(--trip-section-pad);
+	}
+
+	h1 {
+		font: 800 28px/1.15 var(--font-sans);
+		letter-spacing: -0.02em;
+	}
+
+	.route-page__intro {
+		margin-top: 10px;
+		max-width: 60ch;
+		color: var(--color-text-muted);
+	}
+
+	.route-page__facts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px 18px;
+		margin-top: 14px;
+		font-size: 14px;
+	}
+
+	.route-page__facts li {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+	}
+
+	.route-page__book {
+		display: grid;
+		gap: 12px;
+		align-content: start;
+		padding: 18px;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-card);
+		background: var(--color-bg);
+	}
+
+	.route-page__price b {
+		font-size: 24px;
+	}
+
+	.cars {
+		display: grid;
+		gap: 14px;
+	}
+
+	.car {
+		display: grid;
+		gap: 8px;
+		padding: 16px 18px;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-card);
+	}
+
+	.car h3 {
+		font: 700 17px/1.3 var(--font-sans);
+	}
+
+	.car__specs {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 16px;
+		font-size: 14px;
+		color: var(--color-text-muted);
+	}
+
+	.car__specs li {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+	}
+
+	.car__price {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 16px;
+	}
+
+	.car__price b {
+		font-size: 18px;
+	}
+
+	.car__book {
+		justify-self: start;
+		font-weight: 650;
+		color: var(--color-action);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	.route-page__narrow {
+		max-width: var(--trip-content-max);
+	}
+
+	@media (min-width: 768px) {
+		.cars {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	@media (min-width: 1024px) {
+		.route-page__head {
+			grid-template-columns: minmax(0, 1fr) 340px;
+			align-items: start;
+			gap: 40px;
+		}
+
+		h1 {
+			font-size: 32px;
+		}
+	}
+</style>
