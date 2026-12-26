@@ -11,6 +11,7 @@ import '../styles/global.css';
 import IconSprite from '../components/ui/IconSprite.astro';
 import SiteHeader from '../components/layout/SiteHeader.astro';
 import SiteFooter from '../components/layout/SiteFooter.astro';
+import { AW_API, AW_BRAND } from 'astro:env/server';
 
 interface Props {
 	title: string;
@@ -25,7 +26,7 @@ const canonical = new URL(canonicalPath, Astro.site).href;
 ---
 
 <!doctype html>
-<html lang={lang}>
+<html lang={lang} data-aw-api={AW_API || undefined} data-aw-brand={AW_BRAND || undefined}>
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -48,5 +49,10 @@ const canonical = new URL(canonicalPath, Astro.site).href;
 			<slot />
 		</main>
 		<slot name="footer"><SiteFooter lang={lang} /></slot>
+		<script>
+			// Channels: the visitor's channel, one visit per session, and the channel on every link to the forms.
+			import { initChannel } from '../scripts/channel';
+			initChannel();
+		</script>
 	</body>
 </html>

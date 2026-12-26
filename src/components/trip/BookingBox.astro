@@ -669,6 +669,7 @@ const travellers = [
 </style>
 
 <script>
+	import { withChannel } from '../../scripts/channel';
 	for (const box of document.querySelectorAll<HTMLElement>('[data-booking]')) {
 		const form = box.querySelector<HTMLFormElement>('[data-booking-form]')!;
 		const home = box.querySelector<HTMLElement>('[data-booking-home]')!;
@@ -776,7 +777,7 @@ const travellers = [
 			next.searchParams.set('date', date.value);
 			next.searchParams.set('adults', String(counts.adults ?? 2));
 			if (counts.children) next.searchParams.set('children', String(counts.children));
-			window.location.href = next.toString();
+			window.location.href = withChannel(next.toString()); // the visitor's channel (scripts/channel.ts)
 		});
 
 		// ---------- Phones and tablets: the form moves into the bottom sheet ----------
