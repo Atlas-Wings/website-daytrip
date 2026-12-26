@@ -4,7 +4,14 @@ import FilterTab from '../ui/FilterTab.astro';
 import Button from '../ui/Button.astro';
 import TripCard from '../ui/TripCard.astro';
 import { hubLinks, homeHref } from '../../data/navigation';
-import { topTrips } from '../../data/sample/trips';
+import type { Trip } from '../../data/types';
+
+// The trips come from the back office's catalog (the "Featured" ones, else the first 8); the page leaves the
+// section out when there are none.
+interface Props {
+	trips: Trip[];
+}
+const { trips } = Astro.props;
 
 // Filter tabs are plain links to the hub pages (no client-side filtering).
 const filters = [
@@ -25,7 +32,7 @@ const filters = [
 		<a class="trips__see-all" href={hubLinks.dayTrips.href}>See all</a>
 	</div>
 	<div class="trips__grid">
-		{topTrips.map((trip) => <TripCard trip={trip} />)}
+		{trips.map((trip) => <TripCard trip={trip} />)}
 	</div>
 	<div class="trips__mobile-all">
 		<Button href={hubLinks.dayTrips.href} variant="outline">See all trips</Button>

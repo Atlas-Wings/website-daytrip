@@ -12,17 +12,30 @@ import AllRoutes from '../../../components/transfers/AllRoutes.astro';
 import TransfersJsonLd from '../../../components/transfers/TransfersJsonLd.astro';
 import type { NavLink } from '../../../data/types';
 import { homeHref, hubLinks } from '../../../data/navigation';
-import { transferRoutes, transfersHub as hub } from '../../../data/sample/transfers';
+import { transfersHub as hub } from '../../../data/sample/transfers';
+import { getTransfers } from '../../../lib/catalog';
+import { placeNames } from '../../../lib/transfers';
+
+// Rendered on demand from the back office's catalog, cached by Vercel (ISR, astro.config.mjs).
+export const prerender = false;
 
 // Transfers hub: route finder, popular routes, vehicles, how it works, every route as a text link,
 // SEO text and FAQ. Route pages (/en/transfers/<slug>) come later; the links already point there.
 const path = hubLinks.transfers.href;
 const crumbs: NavLink[] = [{ label: 'Home', href: homeHref }, { label: hub.label, href: path }];
-const popular = transferRoutes.filter((r) => r.popular);
+const data = await getTransfers();
+// API down: no routes on the page, and a 503 so Vercel keeps serving its last good copy.
+if (!data) Astro.response.status = 503;
+const routes = data?.routes ?? [];
+const places = data?.places ?? [];
+const vehicles = data?.vehicles ?? [];
+const name = placeNames(places);
+// "Featured" routes (a label in the back office); none marked: the first six.
+const popular = routes.some((r) => r.popular) ? routes.filter((r) => r.popular) : routes.slice(0, 6);
 ---
 
 <BaseLayout title={hub.seo.title} description={hub.seo.description} lang="en" canonicalPath={path}>
-	<TransfersJsonLd slot="head" crumbs={crumbs} />
+	<TransfersJsonLd slot="head" crumbs={crumbs} routes={routes} places={places} />
 
 	<div class="container transfers">
 		<Breadcrumbs items={crumbs} />
@@ -30,34 +43,40 @@ const popular = transferRoutes.filter((r) => r.popular);
 		<header class="transfers__head">
 			<h1>{hub.title}</h1>
 			<p class="transfers__intro">{hub.intro}</p>
-			<RouteFinder />
+			{routes.length > 0 ? <RouteFinder places={places} routes={routes} vehicles={vehicles} /> : <p class="transfers__intro">{data ? 'Transfer prices are coming soon. Write to us and we will quote your trip.' : 'Transfer prices are being updated. Please try again in a moment.'}</p>}
 		</header>
 
+		{popular.length > 0 && (
 		<TripSection id="popular-routes" title={hub.popular.heading}>
 			<p class="transfers__lead">{hub.popular.text}</p>
 			<ul class="transfers__grid">
 				{
 					popular.map((route) => (
 						<li>
-							<RouteCard route={route} />
+							<RouteCard route={route} name={name} />
 						</li>
 					))
 				}
 			</ul>
 		</TripSection>
+		)}
 
+		{vehicles.length > 0 && (
 		<TripSection id="vehicles" title={hub.vehicles.heading}>
 			<p class="transfers__lead">{hub.vehicles.text}</p>
-			<VehicleCards />
+			<VehicleCards vehicles={vehicles} />
 		</TripSection>
+		)}
 
 		<TripSection id="how-it-works" title={hub.steps.heading}>
 			<TransferSteps />
 		</TripSection>
 
+		{routes.length > 0 && (
 		<TripSection id="all-routes" title={hub.allRoutes.heading}>
-			<AllRoutes />
+			<AllRoutes routes={routes} places={places} />
 		</TripSection>
+		)}
 
 		<div class="transfers__narrow">
 			<TripSection id="about-transfers" title={hub.text.heading}>

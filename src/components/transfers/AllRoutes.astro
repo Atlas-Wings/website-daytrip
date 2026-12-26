@@ -1,10 +1,16 @@
 ---
-import { transferRoutes, transfersHub } from '../../data/sample/transfers';
-import { routeHref, routeLabel } from '../../lib/transfers';
+import { transfersHub, type TransferPlace, type TransferRoute } from '../../data/sample/transfers';
+import { placeNames, routeHref, routeLabel } from '../../lib/transfers';
 
 // "All transfer routes": every route as a plain text link, grouped by type (internal linking).
+interface Props {
+	routes: (TransferRoute & { bookingUrl?: string })[];
+	places: TransferPlace[];
+}
+const { routes, places } = Astro.props;
+const name = placeNames(places);
 const groups = transfersHub.allRoutes.groups
-	.map((group) => ({ ...group, routes: transferRoutes.filter((r) => r.type === group.type) }))
+	.map((group) => ({ ...group, routes: routes.filter((r) => r.type === group.type) }))
 	.filter((group) => group.routes.length);
 ---
 
@@ -16,7 +22,7 @@ const groups = transfersHub.allRoutes.groups
 				<ul aria-labelledby={`routes-${group.type}`}>
 					{group.routes.map((route) => (
 						<li>
-							<a href={routeHref(route)}>{routeLabel(route)} transfer</a>
+							<a href={routeHref(route)}>{routeLabel(route, name)} transfer</a>
 						</li>
 					))}
 				</ul>

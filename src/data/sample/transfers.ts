@@ -11,7 +11,8 @@ export interface TransferPlace {
 	name: string;
 }
 
-export type VehicleId = 'sedan' | 'van' | 'minibus';
+/** 'sedan' | 'van' | 'minibus' in the samples; the back office's car class id with real data. */
+export type VehicleId = string;
 
 export interface TransferVehicle extends Sampled {
 	id: VehicleId;
@@ -25,7 +26,7 @@ export interface TransferVehicle extends Sampled {
 }
 
 /** Grouping in "All transfer routes". */
-export type TransferType = 'airport' | 'city' | 'desert';
+export type TransferType = 'airport' | 'city' | 'desert' | 'golf';
 
 export interface TransferRoute extends Sampled {
 	/** URL segment under /en/transfers, e.g. "marrakech-airport-to-medina". */
@@ -34,9 +35,9 @@ export interface TransferRoute extends Sampled {
 	from: string;
 	to: string;
 	type: TransferType;
-	/** Typical driving time in minutes, without stops. */
-	durationMinutes: number;
-	distanceKm: number;
+	/** Typical driving time in minutes, without stops (null: not known, hidden). */
+	durationMinutes: number | null;
+	distanceKm: number | null;
 	/** In euros, per vehicle: the lowest of `vehicles`. Display with formatPrice. */
 	priceFrom: number;
 	/** Vehicles offered on this route, each with its price per vehicle (euros). */
@@ -189,6 +190,7 @@ export const transfersHub = {
 			{ type: 'airport', title: 'Airport transfers' },
 			{ type: 'city', title: 'City to city' },
 			{ type: 'desert', title: 'To the desert' },
+			{ type: 'golf', title: 'Golf transfers' },
 		] as { type: TransferType; title: string }[],
 	},
 	text: {

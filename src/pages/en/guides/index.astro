@@ -10,7 +10,10 @@ import PopularLinks from '../../../components/home/PopularLinks.astro';
 import type { NavLink, Trip } from '../../../data/types';
 import { articles, articlePageCopy as copy, guidesHref } from '../../../data/sample/articles';
 import { guidesHub as hub, guideListings } from '../../../data/sample/guides-hub';
-import { topTrips } from '../../../data/sample/trips';
+import { tripsForGuide } from '../../../lib/catalog';
+
+// Rendered on demand: the trip band comes from the back office's catalog (cached by Vercel, ISR).
+export const prerender = false;
 import { homeHref } from '../../../data/navigation';
 
 // Guides hub: featured article, topic tabs over a grid of guide cards (filtered in the browser; every
@@ -35,7 +38,8 @@ const listed = guideListings.slice(0, PAGE_SIZE);
 const topicLabel = (slug: string) => hub.topics.find((t) => t.slug === slug)?.label ?? slug;
 const tabs = [{ slug: 'all', label: 'All' }, ...hub.topics.filter((t) => listed.some((g) => g.topic === t.slug))];
 
-const bandTrips = hub.tripsBand.trips.map((id) => topTrips.find((t) => t.id === id)).filter((t): t is Trip => t !== undefined);
+const realTrips = await tripsForGuide(hub.tripsBand.trips);
+const bandTrips = hub.tripsBand.trips.map((id) => realTrips.get(id)).filter((t): t is Trip => t !== undefined);
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
@@ -146,7 +150,7 @@ const gridSizes =
 		<p class="sr-only" aria-live="polite" data-count></p>
 	</section>
 
-	<TripRow id="top-trips" title={hub.tripsBand.title} trips={bandTrips} />
+	{bandTrips.length > 0 && <TripRow id="top-trips" title={hub.tripsBand.title} trips={bandTrips} />}
 
 	<section class="container section below-fold seo-text" aria-labelledby="guides-about">
 		<h2 id="guides-about">{hub.text.heading}</h2>

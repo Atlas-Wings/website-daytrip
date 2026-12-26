@@ -1,30 +1,37 @@
 ---
 import Icon from '../ui/Icon.astro';
-import { transferVehicles } from '../../data/sample/transfers';
+import type { TransferVehicle } from '../../data/sample/transfers';
 import type { IconName } from '../../data/types';
 
 // "Choose your vehicle": one card per vehicle with seats and luggage.
-const icons: Record<string, IconName> = { sedan: 'car', van: 'group', minibus: 'group' };
+interface Props {
+	vehicles: TransferVehicle[];
+}
+const { vehicles } = Astro.props;
+// A car for up to 4, a group icon above.
+const icon = (v: TransferVehicle): IconName => (v.seats > 4 ? 'group' : 'car');
 ---
 
 <ul class="vehicles">
 	{
-		transferVehicles.map((v) => (
+		vehicles.map((v) => (
 			<li class="vehicle">
 				<span class="vehicle__badge">
-					<Icon name={icons[v.id] ?? 'car'} size={24} />
+					<Icon name={icon(v)} size={24} />
 				</span>
 				<h3>{v.name}</h3>
-				<p class="vehicle__model">{v.model}</p>
+				{v.model && <p class="vehicle__model">{v.model}</p>}
 				<ul class="vehicle__specs">
 					<li>
 						<Icon name="user" size={16} /> Up to {v.seats} passengers
 					</li>
-					<li>
-						<Icon name="check" size={16} /> {v.luggage} suitcases
-					</li>
+					{v.luggage > 0 && (
+						<li>
+							<Icon name="check" size={16} /> {v.luggage} suitcases
+						</li>
+					)}
 				</ul>
-				<p class="vehicle__text">{v.text}</p>
+				{v.text && <p class="vehicle__text">{v.text}</p>}
 			</li>
 		))
 	}

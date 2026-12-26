@@ -1,8 +1,15 @@
 ---
 import HubPage from '../../../components/hub/HubPage.astro';
 import { hubs } from '../../../data/sample/hubs';
+import { getCatalog, tripsIn } from '../../../lib/catalog';
+
+// Rendered on demand from the back office's catalog, cached by Vercel (ISR, astro.config.mjs).
+export const prerender = false;
 
 const hub = hubs.find((h) => h.category === 'tours')!;
+const catalog = await getCatalog();
+// API down: an empty grid with a short notice, and a 503 so Vercel keeps serving its last good copy.
+if (!catalog) Astro.response.status = 503;
 ---
 
-<HubPage hub={hub} />
+<HubPage hub={hub} trips={catalog ? tripsIn(catalog, 'tours') : []} destinationSlugs={catalog?.destinationSlugs ?? new Set()} down={!catalog} />

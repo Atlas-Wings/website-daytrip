@@ -1,22 +1,29 @@
 ---
 import Icon from '../ui/Icon.astro';
 import Button from '../ui/Button.astro';
-import { transferPlaces, transferRoutes, transferVehicles, transfersHub } from '../../data/sample/transfers';
-import { maxSeats, transfersHref } from '../../lib/transfers';
+import { transfersHub, type TransferPlace, type TransferRoute, type TransferVehicle } from '../../data/sample/transfers';
+import { transfersHref } from '../../lib/transfers';
 
-// From / To / Passengers, then "See price" opens the route page (/en/transfers/<slug>). The To list
-// only enables destinations served from the chosen pick-up point, and a line under the form shows the
+// From / To / Passengers, then "See price" opens the transfer form for that route (its bookingUrl). The To
+// list only enables destinations served from the chosen pick-up point, and a line under the form shows the
 // price for the vehicle that fits the group. Without JS the form simply reloads this page.
+interface Props {
+	places: TransferPlace[];
+	routes: (TransferRoute & { bookingUrl?: string })[];
+	vehicles: TransferVehicle[];
+}
+const { places, routes, vehicles } = Astro.props;
 const copy = transfersHub.finder;
-const usedFrom = new Set(transferRoutes.map((r) => r.from));
-const usedTo = new Set(transferRoutes.map((r) => r.to));
-const fromPlaces = transferPlaces.filter((p) => usedFrom.has(p.id));
-const toPlaces = transferPlaces.filter((p) => usedTo.has(p.id));
+const usedFrom = new Set(routes.map((r) => r.from));
+const usedTo = new Set(routes.map((r) => r.to));
+const fromPlaces = places.filter((p) => usedFrom.has(p.id));
+const toPlaces = places.filter((p) => usedTo.has(p.id));
 const data = JSON.stringify({
 	base: transfersHref,
-	routes: transferRoutes.map(({ slug, from, to, durationMinutes, vehicles }) => ({ slug, from, to, durationMinutes, vehicles })),
-	vehicles: transferVehicles.map(({ id, name, seats }) => ({ id, name, seats })),
+	routes: routes.map(({ slug, from, to, durationMinutes, vehicles, bookingUrl }) => ({ slug, from, to, durationMinutes, vehicles, bookingUrl })),
+	vehicles: vehicles.map(({ id, name, seats }) => ({ id, name, seats })),
 });
+const maxSeats = Math.max(8, ...vehicles.map((v) => v.seats));
 const passengers = Array.from({ length: maxSeats }, (_, i) => i + 1);
 ---
 
@@ -64,7 +71,7 @@ const passengers = Array.from({ length: maxSeats }, (_, i) => i + 1);
 
 	interface FinderData {
 		base: string;
-		routes: { slug: string; from: string; to: string; durationMinutes: number; vehicles: { vehicle: string; price: number }[] }[];
+		routes: { slug: string; from: string; to: string; durationMinutes: number | null; vehicles: { vehicle: string; price: number }[]; bookingUrl?: string }[];
 		vehicles: { id: string; name: string; seats: number }[];
 	}
 
@@ -105,9 +112,10 @@ const passengers = Array.from({ length: maxSeats }, (_, i) => i + 1);
 				.map((v) => ({ ...v, info: seats.get(v.vehicle) }))
 				.filter((v) => v.info && v.info.seats >= n)
 				.sort((a, b) => a.price - b.price)[0];
+			const about = route.durationMinutes ? ` · about ${duration(route.durationMinutes)}` : '';
 			hint.textContent = fit
-				? `${formatPrice(fit.price)} per vehicle · ${fit.info!.name} for ${n} · about ${duration(route.durationMinutes)}`
-				: `About ${duration(route.durationMinutes)} · ask us for a group of ${n}`;
+				? `${formatPrice(fit.price)} per vehicle · ${fit.info!.name} for ${n}${about}`
+				: `Ask us for a group of ${n}${about}`;
 		};
 
 		from.addEventListener('change', () => {
@@ -123,7 +131,7 @@ const passengers = Array.from({ length: maxSeats }, (_, i) => i + 1);
 			const route = current();
 			if (!route) return; // browser validation or the no-JS reload
 			event.preventDefault();
-			window.location.href = `${data.base}/${route.slug}?passengers=${encodeURIComponent(pax.value)}`;
+			window.location.href = route.bookingUrl ?? `${data.base}/${route.slug}?passengers=${encodeURIComponent(pax.value)}`;
 		});
 	}
 </script>

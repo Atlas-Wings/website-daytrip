@@ -4,14 +4,21 @@ import Button from '../ui/Button.astro';
 import TickList from '../ui/TickList.astro';
 import { airportTransfer } from '../../data/sample/home';
 import { formatPrice } from '../../lib/format';
+
+// The band's copy is the site's; the link and the price are the back office's first airport transfer
+// (a "Featured" one first). The page leaves the band out when there is none.
+interface Props {
+	promo: { title: string; href: string; priceFrom: number };
+}
+const { promo } = Astro.props;
 ---
 
 <!-- Mint band with the art on the left; the deposit band (lavender, art right) alternates with it. -->
 <Band art="airport-transfer" artSide="left" artSize="large" tone="mint" labelledby="airport-transfer" class="transfer-band">
 	<h2 id="airport-transfer">{airportTransfer.title}</h2>
 	<TickList class="transfer__points" items={airportTransfer.points.map((point) => point.label)} />
-	<p class="transfer__from">From <b>{formatPrice(airportTransfer.priceFrom)}</b> per vehicle</p>
-	<Button href={airportTransfer.href}>See transfer prices</Button>
+	<p class="transfer__from">From <b>{formatPrice(promo.priceFrom)}</b> per vehicle</p>
+	<Button href={promo.href}>See transfer prices</Button>
 </Band>
 
 <style>

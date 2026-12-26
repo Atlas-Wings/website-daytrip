@@ -31,3 +31,6 @@ pnpm-debug.log*
 .vscode/*
 !.vscode/extensions.json
 !.vscode/launch.json
+
+# Vercel build output (astro build with the Vercel adapter)
+.vercel/

@@ -1,15 +1,35 @@
 // @ts-check
-import { defineConfig } from 'astro/config';
+import { defineConfig, envField } from 'astro/config';
+import { loadEnv } from 'vite';
 import vercel from '@astrojs/vercel';
 import react from '@astrojs/react';
+
+// The back office's public catalog (src/lib/catalog.ts). Set on Vercel (and in a local .env, never committed):
+// AW_API = the API's public address, AW_BRAND = this site's brand public id (brand_…).
+const env = loadEnv(process.env.NODE_ENV ?? 'production', process.cwd(), '');
+const apiHost = (() => {
+	try {
+		return env.AW_API ? new URL(env.AW_API) : null;
+	} catch {
+		return null;
+	}
+})();
 
 // https://astro.build/config
 export default defineConfig({
 	site: 'https://daytrip.ma',
 	trailingSlash: 'never',
-	// Static by default; pages can opt in to on-demand rendering later.
+	// Static by default. The pages with catalog data (home, hubs, trip pages, transfers, guides) opt out with
+	// `prerender = false`: Vercel renders them on demand and caches each one for 5 minutes (ISR), so a product
+	// published in the back office shows up without a rebuild. The images go through Vercel's optimizer.
 	output: 'static',
-	adapter: vercel(),
+	adapter: vercel({ isr: { expiration: 300 }, imageService: true }),
+	env: {
+		schema: {
+			AW_API: envField.string({ context: 'server', access: 'public', optional: true }),
+			AW_BRAND: envField.string({ context: 'server', access: 'public', optional: true }),
+		},
+	},
 	// React only for client islands (the Dome Gallery on the home page); pages stay static HTML.
 	integrations: [react()],
 	// TODO(launch): vercel.json sends 'X-Robots-Tag: noindex' on every route (JSON has no comments,
@@ -32,6 +52,10 @@ export default defineConfig({
 	},
 	image: {
 		// Sample photos only. Replace with own photos before launch.
-		remotePatterns: [{ protocol: 'https', hostname: 'images.unsplash.com' }],
+		remotePatterns: [
+			{ protocol: 'https', hostname: 'images.unsplash.com' },
+			// The catalog's photos (/api/public/catalog/images/{id}) come from the API host.
+			...(apiHost ? [{ protocol: /** @type {'http' | 'https'} */ (apiHost.protocol.replace(':', '')), hostname: apiHost.hostname, ...(apiHost.port ? { port: apiHost.port } : {}) }] : []),
+		],
 	},
 });

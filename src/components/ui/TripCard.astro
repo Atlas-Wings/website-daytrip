@@ -82,11 +82,13 @@ const multi = trip.images.length > 1;
 			<p class="trip-card__overline">
 				<span>{overlineMain}</span>{group && <span class="trip-card__group">· {group}</span>}
 			</p>
-			<p class="trip-card__rating">
-				<Icon name="star" size={14} />
-				<span aria-hidden="true">{trip.rating.toFixed(1)} <span class="trip-card__count">({reviews})</span></span>
-				<span class="sr-only">Rated {trip.rating.toFixed(1)} out of 5 from {reviews} reviews</span>
-			</p>
+			{trip.reviewCount > 0 && (
+				<p class="trip-card__rating">
+					<Icon name="star" size={14} />
+					<span aria-hidden="true">{trip.rating.toFixed(1)} <span class="trip-card__count">({reviews})</span></span>
+					<span class="sr-only">Rated {trip.rating.toFixed(1)} out of 5 from {reviews} reviews</span>
+				</p>
+			)}
 		</div>
 		<h3><a href={trip.href}>{trip.title}</a></h3>
 		{

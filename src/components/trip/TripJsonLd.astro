@@ -30,7 +30,7 @@ const product: Record<string, unknown> = {
 		url,
 	},
 };
-if (!trip.sample) {
+if (!trip.sample && trip.reviewCount > 0) {
 	product.aggregateRating = { '@type': 'AggregateRating', ratingValue: trip.rating, reviewCount: trip.reviewCount, bestRating: 5 };
 }
 
@@ -46,7 +46,8 @@ const faq = {
 	mainEntity: trip.faq.map((f) => ({ '@type': 'Question', name: f.question, acceptedAnswer: { '@type': 'Answer', text: f.answer } })),
 };
 
-const blocks = [product, breadcrumbs, faq];
+// No FAQ block when the trip has no questions (an empty FAQPage is invalid).
+const blocks = trip.faq.length ? [product, breadcrumbs, faq] : [product, breadcrumbs];
 ---
 
 {blocks.map((block) => <script type="application/ld+json" set:html={JSON.stringify(block)} />)}

@@ -9,9 +9,10 @@ import { formatPrice } from '../../lib/format';
 // sticks under the header; date and travellers sit side by side in it. Below:
 // a bar fixed to the bottom of the screen with the price and the button, which opens a bottom
 // sheet holding the same form (the one form moves into the sheet, so its state is kept).
-// UI only for now: the button just checks that a date is chosen.
+// The button checks that a date is chosen, then opens the booking form for this trip (the catalog's
+// bookingUrl), with the date and travellers added for the form to pick up.
 interface Props {
-	trip: TripDetail;
+	trip: TripDetail & { bookingUrl?: string };
 }
 
 const { trip } = Astro.props;
@@ -24,7 +25,7 @@ const travellers = [
 ];
 ---
 
-<aside class="booking" aria-label={copy.cta} data-booking>
+<aside class="booking" aria-label={copy.cta} data-booking data-booking-url={trip.bookingUrl}>
 	<div class="booking__card">
 		<p class="booking__price">
 			<span class="booking__from">{copy.from}</span>
@@ -768,7 +769,14 @@ const travellers = [
 				return;
 			}
 			showError(false);
-			// TODO(booking): check availability for the date and travellers, then go to checkout.
+			// The booking form (book.atlaswings.ma) shows the days, options and prices for this trip.
+			const url = box.dataset.bookingUrl;
+			if (!url) return;
+			const next = new URL(url);
+			next.searchParams.set('date', date.value);
+			next.searchParams.set('adults', String(counts.adults ?? 2));
+			if (counts.children) next.searchParams.set('children', String(counts.children));
+			window.location.href = next.toString();
 		});
 
 		// ---------- Phones and tablets: the form moves into the bottom sheet ----------

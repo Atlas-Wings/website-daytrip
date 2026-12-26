@@ -1,0 +1,103 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from './Breadcrumbs.astro';
+import TripTitle from './TripTitle.astro';
+import TripGallery from './TripGallery.astro';
+import BookingBox from './BookingBox.astro';
+import TripOverview from './TripOverview.astro';
+import TripIncluded from './TripIncluded.astro';
+import TripPickup from './TripPickup.astro';
+import TripTimeline from './TripTimeline.astro';
+import TripGoodToKnow from './TripGoodToKnow.astro';
+import TripPolicyCards from './TripPolicyCards.astro';
+import TripFaq from './TripFaq.astro';
+import TripReviews from './TripReviews.astro';
+import TripJsonLd from './TripJsonLd.astro';
+import SimilarTrips from './SimilarTrips.astro';
+import PopularLinks from '../home/PopularLinks.astro';
+import type { NavLink, Trip, TripCategory, TripDetail } from '../../data/types';
+import { homeHref, hubLinks } from '../../data/navigation';
+
+// One trip page (day trip, activity or tour), from the back office's catalog. A section with nothing in it
+// (no itinerary, no FAQ, no reviews yet…) is left out.
+interface Props {
+	trip: TripDetail & { bookingUrl?: string };
+	similar: Trip[];
+}
+
+const { trip, similar } = Astro.props;
+const hubLink: Record<TripCategory, NavLink> = { 'day-trips': hubLinks.dayTrips, activities: hubLinks.activities, tours: hubLinks.tours, transfers: hubLinks.transfers };
+const path = `${hubLink[trip.category].href}/${trip.slug}`;
+const crumbs: NavLink[] = [{ label: 'Home', href: homeHref }, hubLink[trip.category], { label: trip.shortTitle, href: path }];
+const hasPickup = trip.pickup.areas.length > 0 || !!trip.pickup.note || !!trip.pickup.intro;
+---
+
+
+<BaseLayout title={trip.seo.title} description={trip.seo.description} lang="en" canonicalPath={path}>
+	<TripJsonLd slot="head" trip={trip} crumbs={crumbs} />
+
+	<div class="container">
+		<Breadcrumbs items={crumbs} />
+		<TripTitle trip={trip} />
+
+		<!-- From 1024px: the gallery and the sections on the left, the booking box on the right,
+		     level with the top of the gallery and sticky from there. -->
+		<div class="trip-layout">
+			<div class="trip-layout__content">
+				<div class="trip-layout__gallery">
+					<TripGallery trip={trip} />
+				</div>
+				{trip.overview.length > 0 && <TripOverview trip={trip} />}
+				{(trip.included.length > 0 || trip.excluded.length > 0) && <TripIncluded trip={trip} />}
+				{hasPickup && <TripPickup trip={trip} />}
+				{trip.itinerary.length > 0 && <TripTimeline trip={trip} />}
+				{trip.goodToKnow.length > 0 && <TripGoodToKnow trip={trip} />}
+				<TripPolicyCards trip={trip} />
+				{trip.faq.length > 0 && <TripFaq trip={trip} />}
+				{trip.reviewCount > 0 && <TripReviews trip={trip} />}
+			</div>
+			<div class="trip-layout__aside">
+				<BookingBox trip={trip} />
+			</div>
+		</div>
+	</div>
+
+	<SimilarTrips trips={similar} />
+	<PopularLinks />
+</BaseLayout>
+
+<style>
+	.trip-layout__content {
+		max-width: var(--trip-content-max);
+	}
+
+	.trip-layout__gallery {
+		margin-bottom: 32px;
+	}
+
+	@media (min-width: 1024px) {
+		.trip-layout {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) var(--trip-aside);
+			gap: var(--trip-columns-gap);
+		}
+
+		.trip-layout__content {
+			max-width: none;
+		}
+
+		.trip-layout__gallery {
+			--gallery-ratio: 16 / 9;
+			margin-bottom: 40px;
+		}
+	}
+
+	/* Desktop (≥1024px): the same design at 90% size, the owner's approved look. Values here
+	   are the desktop sizes; keep them in step when the values above change. */
+	@media (min-width: 1024px) {
+		.trip-layout__gallery {
+			margin-bottom: 28px;
+			margin-bottom: 36px;
+		}
+	}
+</style>

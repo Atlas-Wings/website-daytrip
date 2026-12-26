@@ -5,7 +5,8 @@ import Button from '../ui/Button.astro';
 import FilterTab from '../ui/FilterTab.astro';
 import Icon from '../ui/Icon.astro';
 import SectionHeading from '../ui/SectionHeading.astro';
-import { destinations, whereWeGo } from '../../data/sample/destinations';
+import { whereWeGo } from '../../data/sample/destinations';
+import type { Destination } from '../../data/types';
 import { formatPrice } from '../../lib/format';
 import { illustration } from '../../lib/illustration';
 
@@ -18,6 +19,12 @@ import { illustration } from '../../lib/illustration';
 // hydration, so the photos are also listed as plain HTML <picture>s with alt text: on phones that list
 // is the visible swipe row (dragging a dome fights page scrolling on touch), on desktop it is hidden.
 // The hand-drawn flight path (where-we-go-flight.svg) is decorative and shows once the file lands.
+// The tabs come from the back office's destinations (each with up to 3 product covers); the page leaves the
+// section out when there are none.
+interface Props {
+	destinations: Destination[];
+}
+const { destinations } = Astro.props;
 const flight = illustration('where-we-go-flight', 300, [3, 1]);
 const id = (i: number) => `wwg-${i}`;
 

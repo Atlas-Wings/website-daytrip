@@ -9,10 +9,11 @@ interface Props {
 }
 
 const { trip } = Astro.props;
+// A card without text (no free cancellation for this trip) is left out.
 const cards = [
 	{ id: 'cancellation', icon: 'refund', ...trip.cancellation },
 	{ id: 'questions', icon: 'question', ...trip.questions },
-] as const;
+].filter((card) => card.text) as { id: string; icon: 'refund' | 'question'; title: string; text: string; cta: { label: string; href: string } }[];
 ---
 
 <div class="cards">

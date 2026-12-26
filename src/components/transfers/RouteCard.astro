@@ -2,25 +2,32 @@
 import Icon from '../ui/Icon.astro';
 import type { TransferRoute } from '../../data/sample/transfers';
 import { formatPrice } from '../../lib/format';
-import { formatDistance, formatDuration, placeName, routeHref } from '../../lib/transfers';
+import { formatDistance, formatDuration, routeHref } from '../../lib/transfers';
 
-// One route in "Popular routes": the whole card is the link.
+// One route in "Popular routes": the whole card is the link (the transfer form for this route).
 interface Props {
-	route: TransferRoute;
+	route: TransferRoute & { bookingUrl?: string };
+	/** Place name by id. */
+	name: (id: string) => string;
 }
 
-const { route } = Astro.props;
+const { route, name } = Astro.props;
+const within = route.from === route.to;
 ---
 
 <a class="route" href={routeHref(route)}>
 	<h3 class="route__title">
-		<span>{placeName(route.from)}</span>
-		<span class="route__to"><span class="route__arrow" aria-hidden="true">→</span><span class="sr-only">to</span> {placeName(route.to)}</span>
+		{within ? <span>Within {name(route.from)}</span> : <>
+			<span>{name(route.from)}</span>
+			<span class="route__to"><span class="route__arrow" aria-hidden="true">→</span><span class="sr-only">to</span> {name(route.to)}</span>
+		</>}
 	</h3>
-	<ul class="route__meta">
-		<li><Icon name="clock" size={16} /><span class="sr-only">Duration:</span> {formatDuration(route.durationMinutes)}</li>
-		<li><Icon name="car" size={16} /><span class="sr-only">Distance:</span> {formatDistance(route.distanceKm)}</li>
-	</ul>
+	{(route.durationMinutes != null || route.distanceKm != null) && (
+		<ul class="route__meta">
+			{route.durationMinutes != null && <li><Icon name="clock" size={16} /><span class="sr-only">Duration:</span> {formatDuration(route.durationMinutes)}</li>}
+			{route.distanceKm != null && <li><Icon name="car" size={16} /><span class="sr-only">Distance:</span> {formatDistance(route.distanceKm)}</li>}
+		</ul>
+	)}
 	<p class="route__price">From <b>{formatPrice(route.priceFrom)}</b> per vehicle</p>
 </a>
 

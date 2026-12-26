@@ -12,10 +12,12 @@ import ArticleJsonLd from '../../../components/blog/ArticleJsonLd.astro';
 import TripRow from '../../../components/blog/TripRow.astro';
 import type { Article, NavLink, Trip } from '../../../data/types';
 import { articles, articlePageCopy as copy, guidesHref } from '../../../data/sample/articles';
-import { topTrips } from '../../../data/sample/trips';
+import { tripsForGuide } from '../../../lib/catalog';
 import { guideListings } from '../../../data/sample/guides-hub';
 import { homeHref } from '../../../data/navigation';
 
+// The articles are the site's own text, built with the site. Their trip cards are read from the back office's
+// catalog at build time (left out when the API can't be read then, never sample prices).
 export function getStaticPaths() {
 	return articles.map((article) => ({ params: { slug: article.slug }, props: { article } }));
 }
@@ -29,7 +31,8 @@ const path = `${guidesHref}/${article.slug}`;
 const url = new URL(path, Astro.site ?? 'https://daytrip.ma').href;
 const crumbs: NavLink[] = [{ label: 'Home', href: homeHref }, { label: copy.guides, href: guidesHref }, article.category];
 
-const tripById = (id: string) => topTrips.find((t) => t.id === id);
+const realTrips = await tripsForGuide([...article.moreTrips, ...article.sections.map((s) => s.trip.id)]);
+const tripById = (id: string): Trip | undefined => realTrips.get(id);
 const moreTrips = article.moreTrips.map(tripById).filter((t): t is Trip => t !== undefined);
 // "Keep reading": other guides from the hub list, newest first, those already written before the rest.
 const live = new Set(articles.map((a) => `${guidesHref}/${a.slug}`));

@@ -17,11 +17,13 @@ const count = formatNumber(trip.reviewCount);
 <div class="trip-title">
 	<div class="trip-title__main">
 		<h1>{trip.title}</h1>
-		<div class="trip-title__rating">
-			<Stars rating={trip.rating} />
-			<span class="trip-title__score"><span class="sr-only">Rated</span> {trip.rating.toFixed(1)}<span class="sr-only"> out of 5</span></span>
-			<a href="#reviews">{copy.reviewsLink(count)}</a>
-		</div>
+		{trip.reviewCount > 0 && (
+			<div class="trip-title__rating">
+				<Stars rating={trip.rating} />
+				<span class="trip-title__score"><span class="sr-only">Rated</span> {trip.rating.toFixed(1)}<span class="sr-only"> out of 5</span></span>
+				<a href="#reviews">{copy.reviewsLink(count)}</a>
+			</div>
+		)}
 		<ul class="trip-title__facts">
 			{
 				trip.facts.map((fact) => (

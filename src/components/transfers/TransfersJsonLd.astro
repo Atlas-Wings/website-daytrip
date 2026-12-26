@@ -1,15 +1,18 @@
 ---
 import type { NavLink } from '../../data/types';
-import { transferRoutes, transfersHub } from '../../data/sample/transfers';
-import { routeHref, routeLabel } from '../../lib/transfers';
+import { transfersHub, type TransferPlace, type TransferRoute } from '../../data/sample/transfers';
+import { placeNames, routeHref, routeLabel } from '../../lib/transfers';
 
 // Structured data for the transfers hub: breadcrumb trail, the list of route pages, and the FAQ.
 // No prices or ratings while the data is a sample.
 interface Props {
 	crumbs: NavLink[];
+	routes: (TransferRoute & { bookingUrl?: string })[];
+	places: TransferPlace[];
 }
 
-const { crumbs } = Astro.props;
+const { crumbs, routes, places } = Astro.props;
+const name = placeNames(places);
 const site = Astro.site ?? new URL('https://daytrip.ma');
 const abs = (path: string) => new URL(path, site).href;
 
@@ -23,8 +26,8 @@ const itemList = {
 	'@context': 'https://schema.org',
 	'@type': 'ItemList',
 	name: transfersHub.allRoutes.heading,
-	numberOfItems: transferRoutes.length,
-	itemListElement: transferRoutes.map((r, i) => ({ '@type': 'ListItem', position: i + 1, name: `${routeLabel(r, 'to')} transfer`, url: abs(routeHref(r)) })),
+	numberOfItems: routes.length,
+	itemListElement: routes.map((r, i) => ({ '@type': 'ListItem', position: i + 1, name: `${routeLabel(r, name, 'to')} transfer`, url: abs(routeHref(r)) })),
 };
 
 const faq = {

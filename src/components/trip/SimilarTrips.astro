@@ -1,16 +1,14 @@
 ---
 import TripCard from '../ui/TripCard.astro';
-import type { TripDetail } from '../../data/types';
-import { topTrips } from '../../data/sample/trips';
+import type { Trip } from '../../data/types';
 import { tripPageCopy } from '../../data/sample/trip-details';
 
-// "You might also like": trip cards (with their photo carousels), in the order the trip lists them.
+// "You might also like": trip cards (with their photo carousels), in the order the catalog lists them.
 interface Props {
-	trip: TripDetail;
+	trips: Trip[];
 }
 
-const { trip } = Astro.props;
-const trips = trip.similar.map((id) => topTrips.find((t) => t.id === id)).filter((t) => t !== undefined);
+const { trips } = Astro.props;
 ---
 
 {

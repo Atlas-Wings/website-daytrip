@@ -11,6 +11,14 @@ import Testimonials from '../../components/home/Testimonials.astro';
 import GuidesRow from '../../components/home/GuidesRow.astro';
 import PopularLinks from '../../components/home/PopularLinks.astro';
 import { depositBand } from '../../data/sample/home';
+import { getCatalog, homeTrips } from '../../lib/catalog';
+
+// Rendered on demand from the back office's catalog, cached by Vercel (ISR, astro.config.mjs).
+export const prerender = false;
+const catalog = await getCatalog();
+// API down: the trip blocks are left out, and a 503 keeps Vercel serving its last good copy.
+if (!catalog) Astro.response.status = 503;
+const trips = catalog ? homeTrips(catalog) : [];
 
 // Title and description: strategy/seo/technical-seo-spec.md §3.
 const title = 'Day Trips, Desert Tours & Transfers from Marrakech | DayTrip';
@@ -21,12 +29,12 @@ const description =
 <BaseLayout title={title} description={description} lang="en" canonicalPath="/en">
 	<HomeHero />
 	<TrustRow />
-	<TripGrid />
+	{trips.length > 0 && <TripGrid trips={trips} />}
 	{/* Shown only if deposits are offered. */}
 	<PromoBand art="deposit-calendar" {...depositBand} />
 	<WhyUs />
-	<TransferPromo />
-	<WhereWeGo />
+	{catalog?.airportPromo && <TransferPromo promo={catalog.airportPromo} />}
+	{catalog && catalog.destinations.length > 0 && <WhereWeGo destinations={catalog.destinations} />}
 	<Testimonials />
 	<GuidesRow />
 	<PopularLinks />

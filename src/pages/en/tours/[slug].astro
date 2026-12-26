@@ -1,0 +1,29 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import TripPage from '../../../components/trip/TripPage.astro';
+import NotFound from '../../../components/errors/NotFound.astro';
+import { getTripPage } from '../../../lib/catalog';
+
+// One trip, rendered on demand from the back office's catalog and cached by Vercel (ISR, astro.config.mjs).
+export const prerender = false;
+
+const page = await getTripPage(Astro.params.slug ?? '', 'tours');
+if (page === 'not_found') Astro.response.status = 404;
+// API down: a short notice and a 503, so Vercel keeps serving its last good copy of the page.
+if (!page) Astro.response.status = 503;
+---
+
+{
+	page === 'not_found' ? (
+		<NotFound />
+	) : page ? (
+		<TripPage trip={page.trip} similar={page.similar} />
+	) : (
+		<BaseLayout title="Trip details are being updated | DayTrip" description="Please try again in a moment." lang="en" canonicalPath={Astro.url.pathname}>
+			<div class="container section">
+				<h1>Trip details are being updated</h1>
+				<p>Please try again in a moment, or write to us and we will help you book.</p>
+			</div>
+		</BaseLayout>
+	)
+}
