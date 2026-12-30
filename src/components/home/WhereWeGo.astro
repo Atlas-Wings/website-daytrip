@@ -78,7 +78,7 @@ const domeImages = await Promise.all(
 								{place.duration}
 							</p>
 							<p class="wwg__price">
-								{whereWeGo.from} <b>{formatPrice(place.priceFrom)}</b> {whereWeGo.per}
+								{whereWeGo.from} <b>{formatPrice(place.priceFrom)}</b> {place.priceUnit === 'vehicle' ? 'per vehicle' : whereWeGo.per}
 							</p>
 						</div>
 						<Button href={place.href}>Discover {place.name}</Button>

@@ -74,9 +74,9 @@ export default function CardSwap({ cards = [], delay = 5000, pauseOnHover = true
               <img src={card.src} width={card.width} height={card.height} alt={i === 0 ? card.alt : ""} loading="lazy" decoding="async" />
             ) : (
               <span className="cs__ph" role={i === 0 && card.alt ? "img" : undefined} aria-label={i === 0 ? card.alt || undefined : undefined}>
-                <span className="cs__ph-label" aria-hidden="true">
-                  {card.src.split("/").pop()}
-                </span>
+                {card.label && <span className="cs__ph-label" aria-hidden="true">
+                  {card.label}
+                </span>}
               </span>
             )}
           </div>

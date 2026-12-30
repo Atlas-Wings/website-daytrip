@@ -1,9 +1,9 @@
 ---
 import type { Photo } from '../../data/types';
-import { imageReady } from './imageReady';
+import { imageReady, placeholderLabel } from './imageReady';
 
 // A photo from public/images/about/ (already .webp at its final size), or, while the file is
-// missing, a placeholder of the same shape labelled with the file name it waits for.
+// missing, a placeholder of the same shape (labelled with the file name it waits for in development only).
 interface Props {
 	photo: Photo;
 	class?: string;
@@ -15,7 +15,7 @@ interface Props {
 
 const { photo, class: className, loading = 'lazy', fetchpriority, tone = 'light' } = Astro.props;
 const ready = imageReady(photo.src);
-const file = photo.src.split('/').pop();
+const file = placeholderLabel(photo.src);
 ---
 
 {
@@ -36,11 +36,12 @@ const file = photo.src.split('/').pop();
 			style={`aspect-ratio: ${photo.width} / ${photo.height}`}
 			role={photo.alt ? 'img' : undefined}
 			aria-label={photo.alt || undefined}
-			data-placeholder={photo.src}
 		>
-			<span class="aimg__label" aria-hidden="true">
-				{file}
-			</span>
+			{file && (
+				<span class="aimg__label" aria-hidden="true">
+					{file}
+				</span>
+			)}
 		</span>
 	)
 }

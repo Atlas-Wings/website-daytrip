@@ -1,5 +1,6 @@
 // @ts-check
 import { defineConfig, envField } from 'astro/config';
+import fs from 'node:fs';
 import { loadEnv } from 'vite';
 import vercel from '@astrojs/vercel';
 import react from '@astrojs/react';
@@ -12,6 +13,16 @@ const apiHost = (() => {
 		return env.AW_API ? new URL(env.AW_API) : null;
 	} catch {
 		return null;
+	}
+})();
+
+// The About photos that exist in public/images/about/, listed at build time: the About page renders on demand on
+// Vercel, where public/ is not inside the function, so the page can't look on disk (components/about/imageReady.ts).
+const aboutImages = (() => {
+	try {
+		return fs.readdirSync('public/images/about').filter((f) => /\.(webp|avif|jpe?g|png)$/i.test(f)).map((f) => `/images/about/${f}`);
+	} catch {
+		return [];
 	}
 })();
 
@@ -32,6 +43,7 @@ export default defineConfig({
 	},
 	// React only for client islands (the Dome Gallery on the home page); pages stay static HTML.
 	integrations: [react()],
+	vite: { define: { __ABOUT_IMAGES__: JSON.stringify(aboutImages) } },
 	// TODO(launch): vercel.json sends 'X-Robots-Tag: noindex' on every route (JSON has no comments,
 	// so the note lives here). Remove that header before launch.
 	i18n: {

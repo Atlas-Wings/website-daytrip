@@ -85,6 +85,8 @@ export interface Destination extends Sampled {
 	/** Trip length, e.g. "10 hours". */
 	duration: string;
 	priceFrom: number; // EUR
+	/** The shown trip's price unit (left out = per person). */
+	priceUnit?: 'person' | 'vehicle';
 	href: string;
 	/** Front photo first, then the two behind it. */
 	photos: [Photo, Photo, Photo];

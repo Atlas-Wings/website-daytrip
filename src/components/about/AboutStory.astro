@@ -2,13 +2,13 @@
 import CardSwap from '../react/CardSwap.jsx';
 import Icon from '../ui/Icon.astro';
 import AboutHeading from './AboutHeading.astro';
-import { imageReady } from './imageReady';
+import { imageReady, placeholderLabel } from './imageReady';
 import { aboutStory } from '../../data/sample/about';
 
 // Our story: text on one side, React Bits' Card Swap on the other (four 4:5 photos that cycle in
 // 3D from 900px; a static stack on phones and under reduced motion). The licence badge is anchored
 // to the stack's bottom left, over the front card. Below the text on phones.
-const cards = aboutStory.photos.map((p) => ({ ...p, ready: imageReady(p.src) }));
+const cards = aboutStory.photos.map((p) => ({ ...p, ready: imageReady(p.src), label: placeholderLabel(p.src) }));
 ---
 
 <section class="container section astory" aria-labelledby="about-story">

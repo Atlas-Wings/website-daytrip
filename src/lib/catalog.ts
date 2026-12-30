@@ -242,7 +242,9 @@ export async function getCatalog(): Promise<SiteCatalog | null> {
 				title: first.title,
 				line: oneLine(first.shortText) ?? '',
 				duration: durationLabel(first.durationHours ? Math.round(first.durationHours * 60) : null, true) ?? '',
-				priceFrom: Math.min(...products.map((t) => t.priceFrom)),
+				// The shown trip's own price and unit (not the cheapest of the destination's other trips).
+				priceFrom: first.priceFrom,
+				priceUnit: first.priceUnit,
 				href: products.length === 1 ? first.href : `${hubHref(first.category)}?theme=${d.slug}`,
 				photos: [photos[0], photos[1], photos[2]] as [Photo, Photo, Photo],
 				sample: false,
