@@ -1,5 +1,6 @@
 ---
 import type { Paragraph } from '../../data/types';
+import { pageCheck } from '../../lib/links';
 
 // Renders article paragraphs from plain data (text runs and links), so CMS content never goes in as
 // raw HTML. `label` prefixes the first paragraph with a bold word, e.g. "Tip:".
@@ -10,13 +11,15 @@ interface Props {
 }
 
 const { paragraphs, label, class: className } = Astro.props;
+// A link to a page that doesn't exist (yet) shows as plain text (lib/links.ts).
+const exists = await pageCheck();
 ---
 
 {
 	paragraphs.map((paragraph, i) => (
 		<p class={className}>
 			{label && i === 0 && <strong>{label}: </strong>}
-			{paragraph.map((run) => (typeof run === 'string' ? run : <a href={run.href}>{run.text}</a>))}
+			{paragraph.map((run) => (typeof run === 'string' ? run : exists(run.href) ? <a href={run.href}>{run.text}</a> : run.text))}
 		</p>
 	))
 }

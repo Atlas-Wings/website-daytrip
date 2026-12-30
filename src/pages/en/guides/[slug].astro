@@ -12,39 +12,40 @@ import ArticleJsonLd from '../../../components/blog/ArticleJsonLd.astro';
 import TripRow from '../../../components/blog/TripRow.astro';
 import type { Article, NavLink, Trip } from '../../../data/types';
 import { articles, articlePageCopy as copy, guidesHref } from '../../../data/sample/articles';
-import { tripsForGuide } from '../../../lib/catalog';
+import { getCatalog, tripsForGuide } from '../../../lib/catalog';
+import { pageCheck } from '../../../lib/links';
 import { guideListings } from '../../../data/sample/guides-hub';
 import { homeHref } from '../../../data/navigation';
+import NotFound from '../../../components/errors/NotFound.astro';
 
-// The articles are the site's own text, built with the site. Their trip cards are read from the back office's
-// catalog at build time (left out when the API can't be read then, never sample prices).
-export function getStaticPaths() {
-	return articles.map((article) => ({ params: { slug: article.slug }, props: { article } }));
-}
+// The articles are the site's own text. Rendered on demand (cached by Vercel, ISR): their trip cards and the
+// popular links are read from the back office's catalog, so they only show products that exist now (a card is
+// left out when its trip is not in the catalog, never a sample price). Unknown slug: 404.
+export const prerender = false;
 
-interface Props {
-	article: Article;
-}
-
-const { article } = Astro.props;
+const found = articles.find((a) => a.slug === Astro.params.slug);
+if (!found) Astro.response.status = 404;
+// API down: the trip cards and links are left out and a 503 keeps Vercel serving its last good copy.
+else if (!(await getCatalog())) Astro.response.status = 503;
+const article: Article = found ?? articles[0];
 const path = `${guidesHref}/${article.slug}`;
 const url = new URL(path, Astro.site ?? 'https://daytrip.ma').href;
 const crumbs: NavLink[] = [{ label: 'Home', href: homeHref }, { label: copy.guides, href: guidesHref }, article.category];
 
 const realTrips = await tripsForGuide([...article.moreTrips, ...article.sections.map((s) => s.trip.id)]);
 const tripById = (id: string): Trip | undefined => realTrips.get(id);
+const exists = await pageCheck();
 const moreTrips = article.moreTrips.map(tripById).filter((t): t is Trip => t !== undefined);
 // "Keep reading": other guides from the hub list, newest first, those already written before the rest.
 const live = new Set(articles.map((a) => `${guidesHref}/${a.slug}`));
-const related = guideListings
-	.filter((g) => g.href !== path)
-	.sort((a, b) => Number(live.has(b.href)) - Number(live.has(a.href)))
-	.slice(0, 3);
+// Only guides that are written (owner, 30 Dec: no link without a page).
+const related = guideListings.filter((g) => g.href !== path && live.has(g.href)).slice(0, 3);
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const shownDate = article.updatedAt ?? article.publishedAt;
 ---
 
+{!found ? <NotFound /> : (
 <BaseLayout title={article.seo.title} description={article.seo.description} lang="en" canonicalPath={path}>
 	<ArticleJsonLd slot="head" article={article} crumbs={crumbs} url={url} />
 
@@ -125,9 +126,11 @@ const shownDate = article.updatedAt ?? article.publishedAt;
 					)
 				}
 
-				<div class="article-cta">
-					<Button href={article.cta.href} size="lg">{article.cta.label}</Button>
-				</div>
+				{exists(article.cta.href) && (
+					<div class="article-cta">
+						<Button href={article.cta.href} size="lg">{article.cta.label}</Button>
+					</div>
+				)}
 
 				<div class="author" id="author">
 					<span class="author__avatar" aria-hidden="true">{article.author.initials}</span>
@@ -165,6 +168,7 @@ const shownDate = article.updatedAt ?? article.publishedAt;
 
 	<PopularLinks />
 </BaseLayout>
+)}
 
 <style>
 	/* Phones and tablets: one column (head, article, sidebar), the text column capped at

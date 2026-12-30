@@ -206,6 +206,8 @@ export interface SiteCatalog {
 	/** Destination tag slugs (to tell them from labels in a trip's tags). */
 	destinationSlugs: Set<string>;
 	destinations: Destination[];
+	/** The transfer routes that have a page (a price and two ends), for the popular links. */
+	routes: { name: string; href: string }[];
 	/** The home promo: the first airport transfer (a "Featured" one first). */
 	airportPromo: { title: string; href: string; priceFrom: number } | null;
 }
@@ -242,6 +244,7 @@ export async function getCatalog(): Promise<SiteCatalog | null> {
 		trips,
 		destinationSlugs: new Set(c.destinations.map((d) => d.slug)),
 		destinations,
+		routes: c.transfers.flatMap((r) => (toRoute(r, (n) => (n ? placeId(n) : null)) ? [{ name: r.name, href: `/en/transfers/${r.slug}` }] : [])),
 		airportPromo: promo ? { title: promo.name, href: `/en/transfers/${promo.slug}`, priceFrom: promo.priceFrom! } : null,
 	};
 }

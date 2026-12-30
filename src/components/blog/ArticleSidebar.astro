@@ -6,6 +6,7 @@ import Button from '../ui/Button.astro';
 import { illustration } from '../../lib/illustration';
 import { depositBand } from '../../data/sample/home';
 import { articlePageCopy as copy } from '../../data/sample/articles';
+import { pageCheck } from '../../lib/links';
 
 // Article sidebar: related links with small photos, the deposit pitch, and share buttons. Sticky
 // beside the text from 1024px; below the article on smaller screens.
@@ -16,6 +17,9 @@ interface Props {
 }
 
 const { article, url } = Astro.props;
+// Only links whose page exists (lib/links.ts); none left = no "Explore" block.
+const exists = await pageCheck();
+const explore = article.explore.filter((l) => exists(l.href));
 const art = illustration('deposit-calendar', 120);
 const shareText = encodeURIComponent(article.title);
 const shareUrl = encodeURIComponent(url);
@@ -30,11 +34,12 @@ const shares = [
 ---
 
 <aside class="side" aria-label="More from DayTrip">
+	{explore.length > 0 && (
 	<section class="side__block" aria-labelledby="explore">
 		<p id="explore" class="side__title">{copy.explore}</p>
 		<ul class="side__links">
 			{
-				article.explore.map((link) => (
+				explore.map((link) => (
 					<li>
 						<a href={link.href}>
 							<Picture
@@ -57,6 +62,7 @@ const shares = [
 			}
 		</ul>
 	</section>
+	)}
 
 	<section class="side__promo" aria-labelledby="side-promo">
 		<div class="side__art" style={`aspect-ratio: ${art.ratio}`} aria-hidden="true">

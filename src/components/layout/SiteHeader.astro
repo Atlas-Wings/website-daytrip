@@ -2,7 +2,7 @@
 import Logo from '../ui/Logo.astro';
 import Icon from '../ui/Icon.astro';
 import Button from '../ui/Button.astro';
-import { mainNav, manageBooking } from '../../data/navigation';
+import { accountPageLive, mainNav, manageBooking } from '../../data/navigation';
 ---
 
 <header class="site-header" data-headroom>
@@ -18,7 +18,7 @@ import { mainNav, manageBooking } from '../../data/navigation';
 				<span aria-hidden="true">EN</span>
 				<span class="sr-only">Language: English</span>
 			</span>
-			<Button href={manageBooking.href} variant="primary" size="sm" class="site-header__manage">{manageBooking.label}</Button>
+			{accountPageLive && <Button href={manageBooking.href} variant="primary" size="sm" class="site-header__manage">{manageBooking.label}</Button>}
 			<!-- Phones and tablets: opens the menu sheet below. Without JS it does nothing; the footer
 			     carries the same links. -->
 			<button type="button" class="site-header__menu" aria-expanded="false" aria-controls="site-menu" data-menu-open>
@@ -43,7 +43,7 @@ import { mainNav, manageBooking } from '../../data/navigation';
 			<ul class="menu-sheet__links">
 				{mainNav.map((link) => <li><a href={link.href}>{link.label}</a></li>)}
 			</ul>
-			<Button href={manageBooking.href} variant="primary" class="menu-sheet__manage">{manageBooking.label}</Button>
+			{accountPageLive && <Button href={manageBooking.href} variant="primary" class="menu-sheet__manage">{manageBooking.label}</Button>}
 		</div>
 	</div>
 </header>

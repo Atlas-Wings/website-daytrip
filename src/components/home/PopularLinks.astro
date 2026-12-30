@@ -1,12 +1,28 @@
 ---
-import { popularLinks } from '../../data/navigation';
+import { getCatalog, tripsIn } from '../../lib/catalog';
+
+// Owner, 30 Dec: only what exists in the back office's catalog (a new product shows up by itself). A group
+// without products is left out with its title; API down = no block (the page answers 503, never a wrong link).
+const MAX = 8;
+const catalog = await getCatalog();
+const groups = catalog
+	? [
+			{ title: 'Day trips from Marrakech', links: tripsIn(catalog, 'day-trips').map((t) => ({ label: t.title, href: t.href })) },
+			{ title: 'Activities in Marrakech', links: tripsIn(catalog, 'activities').map((t) => ({ label: t.title, href: t.href })) },
+			{ title: 'Desert tours from Marrakech', links: tripsIn(catalog, 'tours').map((t) => ({ label: t.title, href: t.href })) },
+			{ title: 'Transfers from Marrakech', links: catalog.routes.map((r) => ({ label: r.name, href: r.href })) },
+		]
+			.map((g) => ({ ...g, links: g.links.slice(0, MAX) }))
+			.filter((g) => g.links.length)
+	: [];
 ---
 
 <!-- One group per category: a heading, then the links inline, wrapping freely, split by thin bars. -->
+{groups.length > 0 && (
 <section class="popular below-fold" aria-label="Things to do from Marrakech">
 	<div class="container popular__groups">
 		{
-			popularLinks.map((group, i) => (
+			groups.map((group, i) => (
 				<div class="popular__group">
 					<h2 id={`popular-${i}`}>{group.title}</h2>
 					<div class="popular__clip">
@@ -23,6 +39,7 @@ import { popularLinks } from '../../data/navigation';
 		}
 	</div>
 </section>
+)}
 
 <style>
 	.popular {
