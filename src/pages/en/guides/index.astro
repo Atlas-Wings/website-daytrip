@@ -34,7 +34,9 @@ const featured = articles.find((a) => a.slug === hub.featured) ?? articles[0];
 const featuredHref = `${guidesHref}/${featured.slug}`;
 const featuredDate = featured.updatedAt ?? featured.publishedAt;
 
-const listed = guideListings.slice(0, PAGE_SIZE);
+// Only guides that are written (owner, 30 Dec: no link without a page); the others show once their article exists.
+const written = new Set(articles.map((a) => `${guidesHref}/${a.slug}`));
+const listed = guideListings.filter((g) => written.has(g.href)).slice(0, PAGE_SIZE);
 const topicLabel = (slug: string) => hub.topics.find((t) => t.slug === slug)?.label ?? slug;
 const tabs = [{ slug: 'all', label: 'All' }, ...hub.topics.filter((t) => listed.some((g) => g.topic === t.slug))];
 

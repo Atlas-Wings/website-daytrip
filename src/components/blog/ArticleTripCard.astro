@@ -38,11 +38,14 @@ const duration = trip.meta.find((m) => m.icon === 'clock')?.label;
 		/>
 	</div>
 	<div class="atc__body">
+		{/* Only real reviews (none in the catalog yet): no stars, no count until then. */}
+		{trip.reviewCount > 0 && (
 		<p class="atc__rating">
 			<Stars rating={trip.rating} size={14} />
 			<span aria-hidden="true"><strong>{rating}</strong> <span class="atc__count">({reviews})</span></span>
 			<span class="sr-only">{copy.ratedLabel(rating, reviews)}</span>
 		</p>
+		)}
 		<h3><a href={trip.href}>{trip.title}</a></h3>
 		<p class="atc__excerpt">{excerpt}</p>
 		<ul class="atc__facts">

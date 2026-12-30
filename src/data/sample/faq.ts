@@ -58,7 +58,7 @@ export const faqTopics: FaqTopic[] = [
 				id: 'how-can-i-pay',
 				question: 'How can I pay?',
 				answer:
-					'Pay online when you book, by credit card, PayPal or one of the other secure payment methods shown at checkout.',
+					'Pay online by card when you book: a deposit or the full price.',
 			},
 			{
 				id: 'can-i-pay-in-cash',

@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getCatalog } from '../../lib/catalog';
 import Breadcrumbs from '../../components/trip/Breadcrumbs.astro';
 import AboutHero from '../../components/about/AboutHero.astro';
 import AboutStory from '../../components/about/AboutStory.astro';
@@ -43,6 +44,11 @@ const aboutLd = {
 		areaServed: 'Morocco',
 	},
 };
+
+// Rendered on demand (cached by Vercel, ISR): the popular links come from the back office's catalog, so a new
+// product shows up there by itself. API down: no links and a 503, so Vercel keeps serving its last good copy.
+export const prerender = false;
+if (!(await getCatalog())) Astro.response.status = 503;
 ---
 
 <BaseLayout title={aboutSeo.title} description={aboutSeo.description} lang="en" canonicalPath={aboutHref}>

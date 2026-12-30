@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getCatalog } from '../../lib/catalog';
 import Breadcrumbs from '../../components/trip/Breadcrumbs.astro';
 import FilterTab from '../../components/ui/FilterTab.astro';
 import TripFaq from '../../components/trip/TripFaq.astro';
@@ -42,6 +43,11 @@ const jsonLd = [
 		})),
 	},
 ];
+
+// Rendered on demand (cached by Vercel, ISR): the popular links come from the back office's catalog, so a new
+// product shows up there by itself. API down: no links and a 503, so Vercel keeps serving its last good copy.
+export const prerender = false;
+if (!(await getCatalog())) Astro.response.status = 503;
 ---
 
 <BaseLayout title={page.seo.title} description={page.seo.description} lang="en" canonicalPath={faqHref}>
