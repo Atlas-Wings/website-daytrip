@@ -1,6 +1,5 @@
 import type { IconName, NavLink, Photo, Sampled, Testimonial } from '../types';
 import { hubLinks } from '../navigation';
-import { testimonials } from './testimonials';
 
 // About page copy. Facts come from the owner's two live About pages, rewritten in DayTrip's voice
 // so no sentence is a duplicate of the old sites.
@@ -30,8 +29,6 @@ export const aboutIntro = {
 export const aboutNumbers: ({ value: string; label: string } & Sampled)[] = [
 	{ value: '24/7', label: 'Team on hand for questions and special requests', sample: false },
 	{ value: '12', label: 'Cities and airports linked by our transfers', sample: false },
-	// The 149 reviews are the owner's Google listing for the existing sites, not yet DayTrip's own.
-	{ value: '149', label: 'Google reviews from past travellers', sample: true },
 	{ value: '0', label: 'Extra charge when your flight lands late', sample: false },
 ];
 
@@ -188,12 +185,12 @@ export const aboutDay: { eyebrow: string; title: string; steps: { icon: IconName
 	],
 };
 
-/** Reviews strip. TODO: review provider. Until then these are the invented home-page samples. */
+/** Reviews strip: its heading. The reviews themselves come from a review provider later (none invented). */
 export const aboutReviews: { eyebrow: string; title: string; items: Testimonial[] } & Sampled = {
 	eyebrow: 'Reviews',
 	title: 'What travellers say',
-	items: testimonials.slice(0, 3),
-	sample: true,
+	items: [],
+	sample: false,
 };
 
 /** Legal line: the only place the company name appears. */

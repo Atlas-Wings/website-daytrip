@@ -16,7 +16,7 @@ import { aboutIntro, aboutNumbers } from '../../data/sample/about';
 	</div>
 
 	<!-- Key numbers: styled text, not headings. -->
-	<ul class="ahero__stats" aria-label="DayTrip in numbers">
+	<ul class="ahero__stats" aria-label="DayTrip in numbers" style={`--stats: ${aboutNumbers.length}`}>
 		{
 			aboutNumbers.map((n) => (
 				<li class="stat">
@@ -93,6 +93,11 @@ import { aboutIntro, aboutNumbers } from '../../data/sample/about';
 		list-style: none;
 	}
 
+	/* Two columns: an odd last card takes the whole row. */
+	.stat:last-child:nth-child(odd) {
+		grid-column: 1 / -1;
+	}
+
 	.stat {
 		display: flex;
 		flex-direction: column;
@@ -138,10 +143,14 @@ import { aboutIntro, aboutNumbers } from '../../data/sample/about';
 		}
 
 		.ahero__stats {
-			grid-template-columns: repeat(4, 1fr);
+			grid-template-columns: repeat(var(--stats, 4), 1fr);
 			gap: 20px;
 			margin-top: -88px;
 			padding: 0 40px;
+		}
+
+		.stat:last-child:nth-child(odd) {
+			grid-column: auto;
 		}
 
 		.stat {
