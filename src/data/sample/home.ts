@@ -21,7 +21,7 @@ export const heroSlides = [
 export const trustPoints: TrustPoint[] = [
 	{ art: 'trust-operator', title: 'Local licensed operator', text: 'Our own guides and drivers, office in Marrakech.', shapeOffset: [-4.5, 3], sample: true },
 	{ art: 'trust-cancellation', title: 'Free cancellation', text: 'Full refund up to 24 hours before.', shapeOffset: [-3.5, 0], sample: true },
-	{ art: 'trust-payment', title: 'Pay in full or a deposit', text: 'Card or PayPal. Final price, no booking fees.', sample: true },
+	{ art: 'trust-payment', title: 'Pay in full or a deposit', text: 'By card online. Final price, no booking fees.', sample: true },
 	{ art: 'trust-support', title: 'Real people, fast replies', text: 'Before and during your trip.', sample: true },
 ];
 
@@ -57,6 +57,6 @@ export const airportTransfer = {
 export const company = {
 	tagline: 'Day trips, desert tours and transfers from Marrakech, run by our own local team.',
 	legalLine: 'DayTrip is operated by Atlas Wings · Licence no. 00000',
-	payments: ['VISA', 'Mastercard', 'PayPal'],
+	payments: ['VISA', 'Mastercard'], // owner, 30 Dec: card only for now (no PayPal, Apple Pay or Google Pay yet)
 	sample: true,
 };
