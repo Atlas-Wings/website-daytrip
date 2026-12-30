@@ -5,18 +5,20 @@ import { tripPageCopy } from '../../data/sample/trip-details';
 
 interface Props {
 	trip: TripDetail;
+	/** The first section under the photos (no line above it); false when "Choose your option" comes first. */
+	first?: boolean;
 }
 
-const { trip } = Astro.props;
+const { trip, first = true } = Astro.props;
 ---
 
-<TripSection id="overview" title={tripPageCopy.headings.overview} class="trip-overview">
+<TripSection id="overview" title={tripPageCopy.headings.overview} class:list={["trip-overview", first && "trip-overview--first"]}>
 	<div class="prose">{trip.overview.map((paragraph) => <p>{paragraph}</p>)}</div>
 </TripSection>
 
 <style>
 	/* The first section has no line above it. */
-	:global(.trip-overview) {
+	:global(.trip-overview--first) {
 		border-top: 0;
 		padding-top: 0;
 	}

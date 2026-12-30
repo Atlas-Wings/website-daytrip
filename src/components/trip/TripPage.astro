@@ -5,6 +5,7 @@ import TripTitle from './TripTitle.astro';
 import TripGallery from './TripGallery.astro';
 import BookingBox from './BookingBox.astro';
 import TripOverview from './TripOverview.astro';
+import TripOptions from './TripOptions.astro';
 import TripIncluded from './TripIncluded.astro';
 import TripPickup from './TripPickup.astro';
 import TripTimeline from './TripTimeline.astro';
@@ -16,12 +17,13 @@ import TripJsonLd from './TripJsonLd.astro';
 import SimilarTrips from './SimilarTrips.astro';
 import PopularLinks from '../home/PopularLinks.astro';
 import type { NavLink, Trip, TripCategory, TripDetail } from '../../data/types';
+import type { TripOption } from '../../lib/catalog';
 import { homeHref, hubLinks } from '../../data/navigation';
 
 // One trip page (day trip, activity or tour), from the back office's catalog. A section with nothing in it
 // (no itinerary, no FAQ, no reviews yet…) is left out.
 interface Props {
-	trip: TripDetail & { bookingUrl?: string };
+	trip: TripDetail & { bookingUrl?: string; options?: TripOption[] };
 	similar: Trip[];
 }
 
@@ -29,6 +31,10 @@ const { trip, similar } = Astro.props;
 const hubLink: Record<TripCategory, NavLink> = { 'day-trips': hubLinks.dayTrips, activities: hubLinks.activities, tours: hubLinks.tours, transfers: hubLinks.transfers };
 const path = `${hubLink[trip.category].href}/${trip.slug}`;
 const crumbs: NavLink[] = [{ label: 'Home', href: homeHref }, hubLink[trip.category], { label: trip.shortTitle, href: path }];
+// Owner, 30 Dec: two options or more = "Choose your option" under the photos; one = no section (its id still goes
+// to the form from the booking box).
+const options = trip.options ?? [];
+const choose = options.length > 1;
 const hasPickup = trip.pickup.areas.length > 0 || !!trip.pickup.note || !!trip.pickup.intro;
 ---
 
@@ -47,7 +53,8 @@ const hasPickup = trip.pickup.areas.length > 0 || !!trip.pickup.note || !!trip.p
 				<div class="trip-layout__gallery">
 					<TripGallery trip={trip} />
 				</div>
-				{trip.overview.length > 0 && <TripOverview trip={trip} />}
+				{choose && <TripOptions options={options} form="booking-form" />}
+				{trip.overview.length > 0 && <TripOverview trip={trip} first={!choose} />}
 				{(trip.included.length > 0 || trip.excluded.length > 0) && <TripIncluded trip={trip} />}
 				{hasPickup && <TripPickup trip={trip} />}
 				{trip.itinerary.length > 0 && <TripTimeline trip={trip} />}

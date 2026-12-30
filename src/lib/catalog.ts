@@ -80,8 +80,20 @@ interface ApiCatalog {
 	dayTrips: ApiDayTrip[];
 	transfers: ApiTransfer[];
 }
+interface ApiOption {
+	id: string;
+	name: string;
+	description: string | null;
+	priceFrom: number | null;
+	priceUnit: 'person' | 'vehicle';
+	durationMinutes: number | null;
+	privacy: 'shared' | 'private' | null;
+	ribbon: string | null;
+}
 interface ApiDayTripPage {
 	card: ApiDayTrip;
+	/** The product's active options (owner, 30 Dec: chosen on the trip page, sent to the form as option=<id>). */
+	options?: ApiOption[];
 	seo: { title: string; description: string | null };
 	overview: string[];
 	included: string[];
@@ -268,8 +280,20 @@ export const tripsIn = (c: SiteCatalog, hub: TripCategory) => c.trips.filter((t)
 
 // ---------------------------------------------------------------- one product page
 
+/** One option of a trip, as the trip page shows it. */
+export interface TripOption {
+	id: string;
+	name: string;
+	description: string | null;
+	priceFrom: number;
+	priceUnit: 'person' | 'vehicle';
+	durationMinutes: number | null;
+	privacy: 'shared' | 'private' | null;
+	ribbon: string | null;
+}
+
 export interface CatalogTripPage {
-	trip: TripDetail & { bookingUrl: string };
+	trip: TripDetail & { bookingUrl: string; options: TripOption[] };
 	similar: CatalogTrip[];
 }
 
@@ -292,7 +316,7 @@ export async function getTripPage(slug: string, hub: TripCategory): Promise<Cata
 	const notes: { keyword: string; text: string }[] = [];
 	if (p.card.freeCancellationHours != null) notes.push({ keyword: 'Free cancellation', text: `up to ${p.card.freeCancellationHours} hours before` });
 	notes.push({ keyword: 'Reserve now', text: 'and confirm with the local team' });
-	const trip: TripDetail & { bookingUrl: string } = {
+	const trip: TripDetail & { bookingUrl: string; options: TripOption[] } = {
 		slug: card.slug,
 		category: card.category,
 		title: card.title,
@@ -317,6 +341,18 @@ export async function getTripPage(slug: string, hub: TripCategory): Promise<Cata
 		reviews: { breakdown: [0, 0, 0, 0, 0], guestPhotos: [], items: [] },
 		similar: p.similar,
 		bookingUrl: card.bookingUrl,
+		options: (p.options ?? [])
+			.filter((o) => o.id && o.priceFrom != null)
+			.map((o) => ({
+				id: o.id,
+				name: o.name,
+				description: o.description?.trim() || null,
+				priceFrom: o.priceFrom!,
+				priceUnit: o.priceUnit === 'vehicle' ? 'vehicle' : 'person',
+				durationMinutes: o.durationMinutes,
+				privacy: o.privacy === 'shared' || o.privacy === 'private' ? o.privacy : null,
+				ribbon: o.ribbon?.trim() || null,
+			})),
 		sample: false,
 	};
 	const bySlug = new Map((catalog?.trips ?? []).map((t) => [t.slug, t]));

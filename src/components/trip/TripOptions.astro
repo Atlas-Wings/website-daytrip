@@ -1,0 +1,199 @@
+---
+import TripSection from './TripSection.astro';
+import { durationLabel, type TripOption } from '../../lib/catalog';
+import { formatPrice } from '../../lib/format';
+import { tripPageCopy } from '../../data/sample/trip-details';
+
+// "Choose your option" (owner, 30 Dec): one flat row per option of the trip, right under the photos. Native radio
+// buttons (arrow keys, screen readers) that belong to the booking box's form (`form`), so the chosen option goes to
+// the booking form even without JavaScript. Nothing is chosen at the start (the owner's rule, as on the forms).
+// Only facts from the back office: name, its text, shared / private, duration when known, the ribbon, the price.
+interface Props {
+	options: TripOption[];
+	/** The id of the booking box's form. */
+	form: string;
+}
+
+const { options, form } = Astro.props;
+const per = tripPageCopy.booking.per;
+const privacy = { shared: 'Shared', private: 'Private' } as const;
+---
+
+<TripSection id="options" title="Choose your option" class="trip-options">
+	<fieldset class="opts" data-options>
+		<legend class="sr-only">Choose your option</legend>
+		{
+			options.map((o) => {
+				const facts = [o.privacy ? privacy[o.privacy] : null, durationLabel(o.durationMinutes, true)].filter(Boolean);
+				const price = formatPrice(o.priceFrom);
+				return (
+					<label class="opt">
+						<input class="opt__radio" type="radio" name="option" value={o.id} form={form} data-option-name={o.name} data-option-price={price} data-option-per={per[o.priceUnit]} />
+						<span class="opt__main">
+							<span class="opt__top">
+								<span class="opt__name" title={o.name}>
+									{o.name}
+								</span>
+								{o.ribbon && <span class="opt__ribbon">{o.ribbon}</span>}
+							</span>
+							{facts.length > 0 && <span class="opt__facts">{facts.join(' · ')}</span>}
+							{o.description && (
+								<span class="opt__text" title={o.description}>
+									{o.description}
+								</span>
+							)}
+						</span>
+						<span class="opt__price">
+							<span class="opt__from">From</span> <b>{price}</b> <span class="opt__per">{per[o.priceUnit]}</span>
+						</span>
+					</label>
+				);
+			})
+		}
+	</fieldset>
+</TripSection>
+
+<style>
+	/* The first section under the photos: no line above it (as the overview had). */
+	:global(.trip-section.trip-options) {
+		border-top: 0;
+		padding-top: 0;
+	}
+
+	.opts {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		min-width: 0;
+	}
+
+	/* Flat rows split by thin lines; the whole row is the click target. */
+	.opt {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 4px 14px;
+		padding: 14px 12px;
+		border-top: 1px solid var(--color-border);
+		border-radius: 10px;
+		cursor: pointer;
+		transition: background-color 0.15s;
+	}
+
+	.opt:first-of-type {
+		border-top-color: transparent;
+	}
+
+	.opt:hover {
+		background: var(--color-surface);
+	}
+
+	.opt:has(:checked) {
+		background: var(--color-surface-mint);
+	}
+
+	/* The line above a chosen row (or below it) would cut the soft background. */
+	.opt:has(:checked),
+	.opt:has(:checked) + .opt {
+		border-top-color: transparent;
+	}
+
+	.opt__radio {
+		width: 20px;
+		height: 20px;
+		margin: 0;
+		accent-color: var(--color-action);
+		cursor: pointer;
+	}
+
+	.opt__radio:focus-visible {
+		outline: 2px solid var(--color-action);
+		outline-offset: 3px;
+	}
+
+	.opt__main {
+		display: grid;
+		gap: 3px;
+		min-width: 0;
+	}
+
+	.opt__top {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		min-width: 0;
+	}
+
+	/* Long words are cut with "…"; the whole text is in the tooltip. */
+	.opt__name,
+	.opt__text {
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		min-width: 0;
+	}
+
+	.opt__name {
+		font-weight: 700;
+		color: var(--color-text);
+	}
+
+	.opt__ribbon {
+		flex: none;
+		padding: 2px 8px;
+		border-radius: 999px;
+		background: var(--color-brand-primary);
+		color: #fff;
+		font-size: 11px;
+		font-weight: 700;
+		letter-spacing: 0.02em;
+		text-transform: uppercase;
+		white-space: nowrap;
+	}
+
+	.opt__facts,
+	.opt__text {
+		font-size: 14px;
+		color: var(--color-text-muted);
+	}
+
+	.opt__price {
+		text-align: right;
+		font-size: 13px;
+		color: var(--color-text-muted);
+		white-space: nowrap;
+	}
+
+	.opt__price b {
+		display: block;
+		font: 800 20px/1.15 var(--font-sans);
+		color: var(--color-text);
+	}
+
+	.opt__from,
+	.opt__per {
+		display: inline;
+	}
+
+	/* Phones: the price goes under the text, left aligned. */
+	@media (max-width: 599px) {
+		.opt {
+			grid-template-columns: auto minmax(0, 1fr);
+			align-items: start;
+		}
+
+		.opt__radio {
+			margin-top: 2px;
+		}
+
+		.opt__price {
+			grid-column: 2;
+			text-align: left;
+		}
+
+		.opt__price b {
+			display: inline;
+			font-size: 18px;
+		}
+	}
+</style>
