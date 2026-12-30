@@ -22,9 +22,9 @@ export const mainNav: NavLink[] = [
 ];
 
 export const manageBooking: NavLink = { label: 'Manage booking', href: '/en/booking' };
-/** The one switch for "Manage booking" (header, phone menu, footer): the page exists (/en/booking), but stays
- *  hidden until the server part (POST /api/public/my-booking) is live. */
-export const accountPageLive = false;
+/** The one switch for "Manage booking" (header, phone menu, footer → /en/booking). On: the server part
+ *  (POST /api/public/my-booking) is live. */
+export const accountPageLive = true;
 
 /** A link whose page is not built yet: left out of the footer until it exists. */
 type FooterLink = NavLink & { soon?: boolean };

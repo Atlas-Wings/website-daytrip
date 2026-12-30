@@ -12,7 +12,7 @@ import { AW_API, AW_BRAND } from 'astro:env/server';
 // - The lookup runs in the browser, straight to the API (POST, everything in the body): the email and the code never
 //   reach this site's server, the address, the storage or analytics, and the page forgets them on reload.
 // - Never cached (no-store, and left out of ISR in astro.config.mjs), never indexed (noindex for good).
-// - The header / footer button stays hidden until the server part is live (`accountPageLive`, data/navigation.ts).
+// - The header / footer button follows one switch (`accountPageLive`, data/navigation.ts).
 export const prerender = false;
 Astro.response.headers.set('Cache-Control', 'no-store');
 Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
@@ -51,7 +51,7 @@ const crumbs: NavLink[] = [
 						<span class="cfield__label">Booking code</span>
 						<input class="cfield__control cfield__control--code" id="mb-code" name="mb-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="AW-XXXXX" required aria-describedby="mb-code-help mb-code-error" data-code />
 					</label>
-					<p class="cfield__help" id="mb-code-help">On your confirmation page and in our email.</p>
+					<p class="cfield__help" id="mb-code-help">On your confirmation page or in our email.</p>
 					<p class="cfield__error" id="mb-code-error" hidden>Enter your booking code.</p>
 				</div>
 				<div class="mb__alert" role="alert" hidden data-alert>
@@ -480,6 +480,7 @@ const crumbs: NavLink[] = [
 
 <script>
 	// Everything stays in this page's memory: no address, no storage, no analytics. A reload starts empty.
+	// The shapes follow the server's records (MyBookingService.java: Answer, Trip, Item, Guide…), not only API.md.
 	type Status = 'waiting' | 'waiting_payment' | 'confirmed' | 'done' | 'cancelled';
 	interface Leg {
 		reference: string;
@@ -492,7 +493,9 @@ const crumbs: NavLink[] = [
 		time?: string | null;
 		startsNextDay?: boolean | null;
 		people?: { label: string; count: number }[] | null;
-		guide?: string | null;
+		/** The time as the server writes it: "08:30", "08:30 (next day)", "Time slot: 08:00–12:00", or null. */
+		/** Tours only: { name, type: driver | local | certified | cookingInstructor, languages: en, fr, es, it, ar, other }. */
+		guide?: { name: string | null; type: string | null; languages: string[] | null; included: boolean; extra: string | null } | null;
 		pickup?: string | null;
 		dropoff?: string | null;
 		route?: { from: string | null; to: string | null } | null;
@@ -518,6 +521,16 @@ const crumbs: NavLink[] = [
 	};
 	// A round trip with two statuses: the big one is the leg that still needs something (cancelled only if both are).
 	const ORDER: Status[] = ['waiting_payment', 'waiting', 'confirmed', 'done', 'cancelled'];
+
+	const GUIDE_TYPES: Record<string, string> = { driver: 'Driver guide', local: 'Local guide', certified: 'Certified guide', cookingInstructor: 'Cooking instructor' };
+	const LANGUAGES: Record<string, string> = { en: 'English', fr: 'French', es: 'Spanish', it: 'Italian', ar: 'Arabic' };
+	/** "Local guide: English, French" (the guide's name when set; "other" = the language written in `extra`). */
+	const guideText = (g: Leg['guide']): string | null => {
+		if (!g) return null;
+		const who = g.name?.trim() || (g.type && GUIDE_TYPES[g.type]) || 'Guide';
+		const langs = (g.languages ?? []).map((l) => (l === 'other' ? g.extra?.trim() || null : LANGUAGES[l] ?? l)).filter(Boolean).join(', ');
+		return langs ? `${who}: ${langs}` : who;
+	};
 
 	const NOT_FOUND = "We can't find this booking. Check the code and the email.";
 	const TOO_MANY = 'Try again in a few minutes.';
@@ -600,7 +613,8 @@ const crumbs: NavLink[] = [
 			for (const b of a.bookings) {
 				const card = el('section', 'mb__card mb__leg');
 				const head = el('div', 'mb__leg-head');
-				const title = b.leg === 'outbound' ? 'Outbound' : b.leg === 'return' ? 'Return' : b.product || 'Your booking';
+				// "Outbound" / "Return" only on a round trip (a one-way transfer can carry leg "outbound" too).
+				const title = round && b.leg === 'outbound' ? 'Outbound' : round && b.leg === 'return' ? 'Return' : b.product || 'Your booking';
 				head.append(el('h2', undefined, title));
 				if (round) {
 					const chip = el('span', 'mb__chip', STATUS[b.status]?.title ?? b.status);
@@ -608,13 +622,15 @@ const crumbs: NavLink[] = [
 					head.append(chip);
 				}
 				const list = el('dl', 'mb__rows');
-				const when = b.date ? `${day(b.date)}${b.time ? `, ${b.time}` : ''}` : null;
+				// The server's time text already ends with "(next day)" for a start after midnight; add it only if missing.
+				const time = b.time ? (b.startsNextDay && !/next day/i.test(b.time) ? `${b.time} (next day)` : b.time) : null;
+				const when = b.date ? `${day(b.date)}${time ? `, ${time}` : ''}` : null;
 				const people = (b.people ?? []).filter((p) => p.count > 0).map((p) => `${p.label}: ${p.count}`).join(', ');
 				const extras = (b.extras ?? []).map((x) => `${x.name} × ${x.quantity}${x.amount ? ` (${money(x.amount, a.currency)})` : ''}`).join(', ');
 				const route = b.route && b.route.from && b.route.to ? `${b.route.from} → ${b.route.to}` : null;
 				rows(list, [
 					['Booking code', b.reference],
-					['Trip', b.leg ? b.product : null], // a tour's name is the card title
+					['Trip', title !== b.product ? b.product : null], // else the name is the card title
 					['Option', b.option],
 					['Date and time', when],
 					['People', people],
@@ -623,7 +639,7 @@ const crumbs: NavLink[] = [
 					['Drop-off', route ? null : b.dropoff],
 					['Flight', b.flight],
 					['Car', b.car],
-					['Guide', b.guide],
+					['Guide', guideText(b.guide)],
 					['Extras', extras],
 					['Free cancellation', b.freeCancellationUntil && b.status !== 'cancelled' && b.status !== 'done' ? `Until ${moment(b.freeCancellationUntil)}` : null],
 					['Price', round ? money(b.total, a.currency) : null],
