@@ -21,8 +21,9 @@ export const mainNav: NavLink[] = [
 	hubLinks.guides,
 ];
 
-export const manageBooking: NavLink = { label: 'Manage booking', href: '/en/account' };
-/** The one switch for "Manage booking" (header, phone menu, footer): on once the /en/account page exists. */
+export const manageBooking: NavLink = { label: 'Manage booking', href: '/en/booking' };
+/** The one switch for "Manage booking" (header, phone menu, footer): the page exists (/en/booking), but stays
+ *  hidden until the server part (POST /api/public/my-booking) is live. */
 export const accountPageLive = false;
 
 /** A link whose page is not built yet: left out of the footer until it exists. */

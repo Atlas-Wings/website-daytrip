@@ -34,7 +34,8 @@ export default defineConfig({
 	// `prerender = false`: Vercel renders them on demand and caches each one for 5 minutes (ISR), so a product
 	// published in the back office shows up without a rebuild. The images go through Vercel's optimizer.
 	output: 'static',
-	adapter: vercel({ isr: { expiration: 300 }, imageService: true }),
+	// /en/booking (Manage booking) is never cached: it shows one client's booking, read in the browser.
+	adapter: vercel({ isr: { expiration: 300, exclude: ['/en/booking'] }, imageService: true }),
 	env: {
 		schema: {
 			AW_API: envField.string({ context: 'server', access: 'public', optional: true }),
@@ -57,6 +58,8 @@ export default defineConfig({
 	// Simple redirect for now. Later: pick /en or /fr from Accept-Language (site-architecture.md §4).
 	redirects: {
 		'/': { status: 302, destination: '/en' },
+		// The old "Manage booking" address.
+		'/en/account': { status: 301, destination: '/en/booking' },
 	},
 	build: {
 		// One small stylesheet: inline it so it does not block the first render.
